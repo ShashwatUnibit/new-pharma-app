@@ -1,0 +1,1 @@
+Floating cart bar on Home (and Search, Browse, Category). Appears when the cart has items, 8px above the bottom nav, `primary` fill, `radius-md`, `shadow-2`. Shows the latest product thumbnail, "{n} Item"/"{n} Items", the cart total and ETA, and "View cart". Slides up with `ease-decelerate`; bumps scale 1.03 when an item is added.

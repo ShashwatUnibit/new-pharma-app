@@ -1,0 +1,1 @@
+Server "text strip" block in the reference's Special Offers style: 1.5 px dashed `primary` border on `primary-container`, radius 12. A ribbon label sits on the top edge. Up to two halves, split by a dashed line. Each half: eyebrow 12 w700, value 28 w800, line 11 w700, and a pill CTA overlapping the bottom edge. With a single offer, show one centred column.

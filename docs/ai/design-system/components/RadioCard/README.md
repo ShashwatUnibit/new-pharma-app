@@ -1,0 +1,1 @@
+Single-choice cards (Order For, Payment Method). Whole card tappable (min 64px). Selected: 2px `primary` border on `primary-container`. Disabled: 55% opacity plus a reason line — never just greyed out.

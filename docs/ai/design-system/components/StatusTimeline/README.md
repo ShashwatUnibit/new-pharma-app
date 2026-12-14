@@ -1,0 +1,1 @@
+Vertical stepper for order status (Order Placed → Processing → Shipped → In Transit → Out for Delivery → Delivered) and prescription status (Submitted → Under review → Approved → Ordered), following the reference's Prescription Process screen. Done = `primary` dot + check; current = ringed `primary-container`; failed/terminal = `error` dot with reason text.

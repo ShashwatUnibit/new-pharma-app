@@ -1,0 +1,1 @@
+Home's four quick actions: tinted tile, white icon square, title + subtitle. Upload Rx shows an "Action Needed" badge when a prescription waits for the user; Emergency uses `error-container` and a "Bangalore Only" note. Quick Order shows an inline spinner in the icon square while it re-adds items, then navigates to Cart with a toast "{n} items added from your last order".

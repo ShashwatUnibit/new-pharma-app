@@ -1,0 +1,1 @@
+Full-screen or in-block failure with **Retry** that re-calls the same fetch. Replaces every endless spinner (Home layout, Product Details, Order Details, lists). Show the server message when it is human-readable, else the default text.

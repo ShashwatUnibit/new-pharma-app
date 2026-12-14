@@ -1,0 +1,1 @@
+Non-blocking strip under the app bar while connectivity is lost; slides away with a 2s "Back online" success state when it returns. Actions that need the network show a toast instead of failing silently.

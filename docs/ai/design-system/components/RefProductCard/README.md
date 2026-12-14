@@ -1,0 +1,3 @@
+Product card from the reference. Used in Home rows (2-row horizontal grid with the next column peeking), Search results, Browse, Wishlist, and the substitute/similar bands.
+
+Layout: 300 × min 104, radius 16, 1 px `outline-variant` border plus a soft shadow. Image 72 on the left. Name 14/18 w600 (2 lines). Meta line "pack • brand" 13 `on-surface-variant`. Price row: price pill (`primary` fill, white 15 w700, radius 4, 2 px `primary-container` offset shadow), struck MRP 13, "{x}%" 13 w700 `primary` (whole numbers). Action: 28 px `primary` circle "+" bottom-right that becomes a mini pill stepper (delete/−, count, +). Out of stock: image at 45% opacity, "Out of Stock" pill, no add button. Rx tag under the meta line. Heart top-right in Wishlist and Search.

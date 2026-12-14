@@ -1,0 +1,1 @@
+Full-width 52 px pill CTA (radius 26), used for every sticky bottom action: Add to Cart, Proceed to Checkout · ₹x, Place Order · ₹x, Find/Submit, SAVE AND PROCEED. On Product Details, after adding, it becomes a wide pill stepper plus a 60 × 52 outlined cart button with a count. Outline and disabled variants are included.

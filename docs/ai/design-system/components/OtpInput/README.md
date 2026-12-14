@@ -1,0 +1,1 @@
+Six separate boxes (46×54, `radius-sm`) bound to one hidden field so SMS autofill (`autofillHints: oneTimeCode`) and paste fill all six at once. Focused box gets the 2px `primary` border; filled boxes keep `on-surface-variant` border. Auto-submit when the sixth digit lands. Error state: all six borders `error` + error line below.

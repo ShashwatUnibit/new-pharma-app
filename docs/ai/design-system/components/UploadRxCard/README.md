@@ -1,0 +1,1 @@
+Upload-prescription card on Home and Search. `primary-container` with a 1 px border, radius 16. Clipboard illustration (56), title "Upload prescription" 16 w700 `primary`, subtitle 14, and an "UPLOAD" pill button (Home) or a forward arrow (Search). Shows a red "Action Needed" badge when an approved prescription is waiting for the user.

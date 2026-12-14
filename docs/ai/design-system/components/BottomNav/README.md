@@ -1,0 +1,1 @@
+Four tabs: Home, Orders, Wishlist, Profile. 72px, label always visible (12px), active tab gets a `primary-container` pill behind a filled icon. For guests, Orders/Wishlist/Profile open Login and return to that tab after login.

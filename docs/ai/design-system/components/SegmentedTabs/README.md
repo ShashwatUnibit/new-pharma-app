@@ -1,0 +1,1 @@
+Two-to-three-way switch at the top of a screen (Upload Prescription, Help & Support), styled like the reference's Medicines | Lab Tests toggle. Track `surface-container-highest`, selected pill `primary`. A red 8px dot marks a tab with something waiting (approved prescription) and is announced in the tab's label.

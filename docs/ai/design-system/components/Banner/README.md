@@ -1,0 +1,1 @@
+Server-driven promo (text strip / hero carousel slide). `secondary` deep-teal or `primary-container` light variant, `radius-lg`, title max 60% width so imagery sits right, optional `accent` CTA. Carousel: 1 slide visible with 16px peek, dots below (`co-dots`), auto-advance 5s, paused on touch.

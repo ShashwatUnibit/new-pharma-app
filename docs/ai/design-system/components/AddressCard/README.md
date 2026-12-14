@@ -1,0 +1,1 @@
+Address in lists and the Select Address sheet. Type icon + label (Home/Work/Other), "Default" badge, name, address, phone; actions Edit, Delete (destructive confirm), Set as Default (confirm; hidden when default). In the sheet it becomes a radio card: selected = 2px `primary` border on `primary-container`.

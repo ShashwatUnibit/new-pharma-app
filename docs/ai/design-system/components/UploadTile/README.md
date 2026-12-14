@@ -1,0 +1,1 @@
+Dashed `primary` tile on `primary-container` for picking files (camera / gallery / PDF), and 88×104 file thumbnails with a remove × and an upload progress bar. "Max 5 images/PDFs allowed" helper sits under the row; the tile hides at 5.

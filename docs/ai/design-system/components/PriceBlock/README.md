@@ -1,0 +1,1 @@
+Selling price (price-l on Product Details, price-m on cards, tabular figures), "MRP" label + struck MRP (price-s, `on-surface-variant`, line-through), discount badge. Rupee with no space ("₹225"); Indian grouping ("₹1,24,500"); drop ".00", keep paise only when non-zero ("₹294.50"). Hide MRP + badge when there is no discount.

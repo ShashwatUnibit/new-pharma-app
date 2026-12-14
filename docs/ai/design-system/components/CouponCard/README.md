@@ -1,0 +1,1 @@
+Ticket-style coupon in the All Coupons sheet: `accent` stub with the value, title ("Get {x}% OFF", "Get ₹{x} OFF", "Get Free Delivery", "Get Cashback in Wallet"), min purchase, dashed code, Apply. Ineligible coupons dim to 55% and state why ("Add ₹120 more to use").

@@ -1,0 +1,1 @@
+Shimmer placeholders shaped like the real content (`surface-container-high` blocks, `surface-container-low` shimmer, `duration-shimmer`). Show after 300ms so fast loads don't flash; reduce-motion → static blocks. Every first load (Home blocks, product grid, Product Details, orders, order details, wallet, articles) uses one.

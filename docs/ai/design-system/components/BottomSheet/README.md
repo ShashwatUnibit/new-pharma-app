@@ -1,0 +1,1 @@
+Scaffold for Select Address, All Coupons, Filters, Sort, Upload method, Payment status. Top corners `radius-xl`, grab handle, header (title 18/700 + close ×), scrolling body, optional sticky footer. Max height 90%; drag down or scrim tap dismisses (not while a payment is processing).
