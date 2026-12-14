@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "173401142129",
+    "project_id": "clarivanceone-2a74d",
+    "storage_bucket": "clarivanceone-2a74d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:173401142129:android:149229218f854c78eb3cd0",
+        "android_client_info": {
+          "package_name": "com.clarivance.edwid"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCW7v5tycyNSXO-qNSJ-zvGjFNCV67iNzs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
