@@ -1,23 +1,21 @@
 import 'dart:async';
 import 'package:get/get.dart';
 
+import '../core/di/injector.dart';
+import '../core/network/socket_client.dart';
+
+/// Legacy GetX adapter over [SocketClient]. Deleted in the cleanup phase.
 class SocketService extends GetxService {
-  final StreamController<Map<String, dynamic>> streamController = StreamController<Map<String, dynamic>>.broadcast();
-  final StreamController<Map<String, dynamic>> socketStreamController = StreamController<Map<String, dynamic>>.broadcast();
-  bool isSocketConnected = false;
+  SocketClient get _client => sl<SocketClient>();
 
-  Stream<Map<String, dynamic>> get stream => streamController.stream;
-  Stream<Map<String, dynamic>> get socketStream => socketStreamController.stream;
+  StreamSink<Map<String, dynamic>> get streamController => _client.eventSink;
+  StreamSink<Map<String, dynamic>> get socketStreamController => _client.socketEventSink;
 
-  // Internal method to add events to the stream
-  void addEvent(Map<String, dynamic> event) {
-    streamController.add(event);
-  }
+  bool get isSocketConnected => _client.isConnected;
+  set isSocketConnected(bool value) => _client.isConnected = value;
 
-  @override
-  void onClose() {
-    streamController.close();
-    socketStreamController.close();
-    super.onClose();
-  }
+  Stream<Map<String, dynamic>> get stream => _client.events;
+  Stream<Map<String, dynamic>> get socketStream => _client.socketEvents;
+
+  void addEvent(Map<String, dynamic> event) => _client.add(event);
 }

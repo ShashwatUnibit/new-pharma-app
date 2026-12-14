@@ -58,6 +58,9 @@ dependencies:
   flutter_html: ^3.0.0
   share_plus: ^12.0.2
   material_symbols_icons: ^4.2960.0
+  flutter_bloc: ^9.1.2
+  equatable: ^3.0.0
+  get_it: ^9.3.0
 
 dev_dependencies:
   flutter_test:
@@ -65,6 +68,8 @@ dev_dependencies:
 
   flutter_lints: ^5.0.0
   flutter_launcher_icons: ^0.14.4
+  bloc_test: ^10.0.1
+  mocktail: ^1.0.5
 
 flutter_launcher_icons:
   android: "launcher_icon"

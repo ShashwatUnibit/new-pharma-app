@@ -59,7 +59,7 @@ Rules:
 ### Phase 1: Foundation (Done; task doc `tasks/2026-12-14-redesign-phase1-foundation.md`)
 Tokens (`app_colors/app_tokens/app_typography.dart`), light/dark `AppTheme`, Lexend, `material_symbols_icons`.
 
-### Phase 2: Architecture scaffolding (no visible change)
+### Phase 2: Architecture scaffolding (no visible change) (Done; task doc `tasks/2026-12-14-phase2-scaffolding.md`)
 1. Add deps (state why in task doc): `flutter_bloc`, `equatable`, `get_it`; dev: `bloc_test`, `mocktail`.
 2. `lib/core/di/injector.dart`: `configureDependencies()` called in `main()` after the existing init.
 3. `lib/core/network/api_client.dart`: injectable class owning the Dio setup now in `core/api/call.api.dart`. `ApiCall`'s static methods delegate to it so old code is untouched. Add `Result<T>` + `AppFailure` (network, server(message), unauthorized, unknown), mapping the error handling `ApiCall` already does (`_getErrorMessage`, `forceLogout`).
@@ -131,7 +131,7 @@ Slice definition of done:
 | Step | Status | Task doc |
 |---|---|---|
 | Phase 1 Foundation | Done | tasks/2026-12-14-redesign-phase1-foundation.md |
-| Phase 2 Scaffolding | Not started | |
+| Phase 2 Scaffolding | Done (unverified on device) | tasks/2026-12-14-phase2-scaffolding.md |
 | Phase 3 Components | Not started | |
 | Slice 1 Auth (+ Phase 4 redirect) | Not started | |
 | Slice 2 Shell + Home (+ Phase 4 shell) | Not started | |

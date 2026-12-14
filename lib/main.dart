@@ -1,10 +1,14 @@
 import 'package:drHeals/services/notification.service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get/get.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:drHeals/core/api/call.api.dart';
+import 'package:drHeals/core/bloc/app_bloc_observer.dart';
+import 'package:drHeals/core/bloc/app_bloc_scope.dart';
+import 'package:drHeals/core/di/injector.dart';
 import 'package:drHeals/core/helper/sharedPreferences.helper.dart';
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/theme/app_theme.dart';
@@ -21,6 +25,8 @@ Future<void> main() async {
   await NotificationService().initialize();
   await Hive.initFlutter();
   await SharedPreferencesHelper.instance.init();
+  configureDependencies();
+  Bloc.observer = const AppBlocObserver();
   await ApiCall.configureDio();
 
   Get.put(SocketService());
@@ -38,30 +44,32 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GetMaterialApp.router(
-      title: 'Clarivance One',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.light,
-      routeInformationProvider: appRouter.routeInformationProvider,
-      routeInformationParser: appRouter.routeInformationParser,
-      routerDelegate: appRouter.routerDelegate,
-      builder: (context, child) {
-        final mediaQueryData = MediaQuery.of(context);
-        return MediaQuery(
-          data: mediaQueryData.copyWith(textScaler: TextScaler.linear(1)),
-          child: Overlay(
-            initialEntries: [
-              OverlayEntry(
-                builder: (context) {
-                  return SafeArea(top: false, child: child ?? const SizedBox());
-                },
-              ),
-            ],
-          ),
-        );
-      },
+    return AppBlocScope(
+      child: GetMaterialApp.router(
+        title: 'Clarivance One',
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.light,
+        routeInformationProvider: appRouter.routeInformationProvider,
+        routeInformationParser: appRouter.routeInformationParser,
+        routerDelegate: appRouter.routerDelegate,
+        builder: (context, child) {
+          final mediaQueryData = MediaQuery.of(context);
+          return MediaQuery(
+            data: mediaQueryData.copyWith(textScaler: TextScaler.linear(1)),
+            child: Overlay(
+              initialEntries: [
+                OverlayEntry(
+                  builder: (context) {
+                    return SafeArea(top: false, child: child ?? const SizedBox());
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
