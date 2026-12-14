@@ -47,3 +47,5 @@ app.*.map.json
 
 # Editor settings (personal)
 .vscode/
+# Widget Preview related
+.widget_preview/

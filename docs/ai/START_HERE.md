@@ -2,6 +2,8 @@
 
 Everything you need to implement the redesign is in this repo. You don't need claude.ai links.
 
+**Work order, architecture (Bloc + MVVM + go_router) and progress tracker: `docs/ai/IMPLEMENTATION_PLAN.md`. Read it first and follow its session protocol.**
+
 | What | Where |
 |---|---|
 | Approved spec (tokens, components, every screen, copy changes) | `docs/ai/DESIGN_HANDOFF.md` |
