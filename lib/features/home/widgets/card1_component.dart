@@ -1,14 +1,17 @@
-import 'package:get/get.dart';
+import 'dart:math' as math;
+
+import 'package:drHeals/core/design_system/product_row_card.dart';
+import 'package:drHeals/core/design_system/section_header.dart';
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/routes/app_router_name.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/logger.util.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
-import 'package:drHeals/features/home/controller/home_controller.dart';
-import 'package:drHeals/core/widgets/product/product_card_component.dart';
 import 'package:drHeals/data/models/homePageLayout.model.dart';
 import 'package:drHeals/data/models/product.model.dart';
 import 'package:flutter/material.dart';
 
+/// Product section: two rows of cards that scroll sideways together.
 class Card1Component extends StatelessWidget {
   const Card1Component({super.key, required this.data, required this.products});
 
@@ -17,72 +20,46 @@ class Card1Component extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final layoutId = data.id ?? '';
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (layoutId.isNotEmpty) {
-        Get.find<HomeController>().upsertCardProducts(layoutId, products);
-      }
-    });
+    if (products.isEmpty) return const SizedBox.shrink();
 
-    return Column(
+    // Narrower on small screens, so the next column still shows.
+    final cardWidth = math.min(300.0, context.widths - 60);
+    Widget row(int first) => Row(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSpacing.s3,
       children: [
-        Padding(
-          padding: const EdgeInsets.only(left: 20, right: 20, top: 20, bottom: 10),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  data.title ?? "Products",
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: context.colors.onSurface),
-                ),
-              ),
-              if (data.viewAllButton ?? false)
-                MaterialButton(
-                  onPressed: () => viewAllButtonClick(),
-                  minWidth: 0,
-                  visualDensity: VisualDensity.compact,
-                  highlightColor: Colors.transparent,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        "View All",
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.primary),
-                      ),
-                      const SizedBox(width: 4),
-                      Icon(Icons.arrow_forward_ios, size: 12, color: context.colors.primary),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        SizedBox(
-          height: 300,
-          child: Obx(() {
-            final List<ProductData> watchedProducts = Get.find<HomeController>().state[layoutId] ?? products;
-            return ListView.separated(
-              shrinkWrap: true,
-              primary: false,
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: watchedProducts.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 10),
-              itemBuilder: (context, index) => ProductCard(cardWidth: 150, productData: watchedProducts[index], showWish: true),
-            );
-          }),
-        ),
+        for (var index = first; index < products.length; index += 2)
+          ProductRowCard(width: cardWidth, product: products[index]),
       ],
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(data.title ?? "Products", onViewAll: data.viewAllButton ?? false ? viewAllButtonClick : null),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpacing.s3,
+              children: [row(0), if (products.length > 1) row(1)],
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   void viewAllButtonClick() {
     LoggerUtil.instance.i('View All button clicked for ${data.title} ${data.viewAllPageData?.value}');
-    appRouter.pushNamed(AppRoutes.browseProduct, extra: {"query": data.viewAllPageData?.value ?? "", "title": data.title ?? "Products"});
+    appRouter.pushNamed(
+      AppRoutes.browseProduct,
+      extra: {"query": data.viewAllPageData?.value ?? "", "title": data.title ?? "Products"},
+    );
     return;
   }
 }

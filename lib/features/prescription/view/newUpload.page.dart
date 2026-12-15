@@ -324,7 +324,7 @@ class NewUploadPage extends StatelessWidget {
   Widget _buildSubmitButton(BuildContext context, PrescriptionController controller) {
     return Container(
       width: double.infinity,
-      height: 45,
+      height: 40,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
         gradient: LinearGradient(colors: [context.colors.secondary, context.colors.secondaryFixed]),

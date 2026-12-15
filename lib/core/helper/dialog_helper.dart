@@ -1,5 +1,7 @@
+import 'package:drHeals/core/design_system/app_button.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/routes/app_router_name.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
@@ -8,69 +10,57 @@ class DialogHelper {
   static void showGuestLoginDialog(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => Dialog(
-        insetPadding: const EdgeInsets.all(15),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(color: context.colors.primary.withValues(alpha: 0.1), shape: BoxShape.circle),
-                child: Icon(Icons.lock_outline_rounded, color: context.colors.primary, size: 40),
-              ),
-              const SizedBox(height: 20),
-              Text("Login Required", style: context.textStyles.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-              const SizedBox(height: 12),
-              const Text(
-                "Please login or create an account to access this feature.",
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Color(0xFF64748B), height: 1.5),
-              ),
-              const SizedBox(height: 32),
-              Row(
+      builder: (dialogContext) {
+        final colors = dialogContext.appColors;
+        return Dialog(
+          child: SizedBox(
+            width: AppSizes.dialogWidth,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
-                      ),
-                      child: const Text(
-                        "Cancel",
-                        style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.bold),
-                      ),
-                    ),
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(color: colors.primaryContainer, shape: BoxShape.circle),
+                    child: Icon(Symbols.lock_rounded, size: AppSizes.iconL, color: colors.onPrimaryContainer),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        appRouter.pushNamed(AppRoutes.login);
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: context.colors.primary,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 0,
+                  const SizedBox(height: AppSpacing.s3),
+                  Text(
+                    "Login Required",
+                    style: dialogContext.textStyles.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    "Please login or create an account to access this feature.",
+                    textAlign: TextAlign.center,
+                    style: dialogContext.textStyles.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    spacing: AppSpacing.s2,
+                    children: [
+                      Expanded(
+                        child: AppButton.outlined(label: "Cancel", onPressed: () => Navigator.of(dialogContext).pop()),
                       ),
-                      child: const Text(
-                        "Login",
-                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      Expanded(
+                        child: AppButton(
+                          label: "Login",
+                          onPressed: () {
+                            Navigator.of(dialogContext).pop();
+                            appRouter.pushNamed(AppRoutes.login);
+                          },
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }

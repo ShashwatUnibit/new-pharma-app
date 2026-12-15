@@ -126,7 +126,7 @@ class _OTPViewState extends State<OTPView> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Welcome Back', style: textStyles.displaySmall),
+        Text('Welcome Back', style: textStyles.headlineMedium),
         Text(
           'Login to continue',
           style: textStyles.bodyLarge?.copyWith(fontSize: 15, height: 22 / 15, color: colors.onSurfaceVariant),

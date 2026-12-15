@@ -7,8 +7,8 @@ import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/routes/app_router_name.dart';
 import 'package:drHeals/core/utils/logger.util.dart';
 import 'package:drHeals/data/models/response.model.dart';
-
-import '../../../services/app_service.dart';
+import 'package:drHeals/services/app_service.dart';
+import 'package:drHeals/services/data_service.dart';
 
 class AddDetailsController extends GetxController {
   RxBool isLoading = false.obs;
@@ -65,6 +65,11 @@ class AddDetailsController extends GetxController {
   }
 
   void skipAndContinue() {
+    fullNameController.clear();
+    emailController.clear();
+    // Auto-login starts these only when it opens Home itself.
+    Get.find<AppController>().getDefaultAddress();
+    Get.find<DataController>().startPrescriptionPolling();
     appRouter.goNamed(AppRoutes.home);
   }
 }

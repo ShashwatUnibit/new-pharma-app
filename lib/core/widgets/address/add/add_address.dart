@@ -137,7 +137,7 @@ Future<void> showAddAddressDialog(BuildContext context, {AddressData? addressDat
                     highlightColor: Colors.transparent,
                     child: Container(
                       width: double.infinity,
-                      height: 45,
+                      height: 40,
                       decoration: BoxDecoration(color: colors.secondaryContainer, borderRadius: BorderRadius.all(Radius.circular(15))),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -259,14 +259,13 @@ Future<void> showAddAddressDialog(BuildContext context, {AddressData? addressDat
                   Row(
                     children: [
                       Expanded(
-                        child: MainButton(text: "Cancel", onPressed: () => appRouter.pop(), buttonColor: colors.surface, onButtonColor: colors.onSurface, borderColor: colors.outline, height: 48),
+                        child: MainButton(text: "Cancel", onPressed: () => appRouter.pop(), buttonColor: colors.surface, onButtonColor: colors.onSurface, borderColor: colors.outline),
                       ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: MainButton(
                           text: addressData == null ? "Save Address" : "Update Address",
                           onPressed: addressData == null ? () => controller.saveAddress() : () => controller.updateAddress(addressData.id ?? ""),
-                          height: 48,
                         ),
                       ),
                     ],

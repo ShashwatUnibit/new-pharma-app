@@ -37,6 +37,9 @@ class AppController extends GetxController {
   StreamSubscription? _socketSubscription;
   StreamSubscription<AppConfigState>? _configSubscription;
   bool _isOffline = false;
+
+  /// True while the device has no connection; pages show the offline banner.
+  final RxBool offline = false.obs;
   bool _noInternetEmitted = false;
 
   @override
@@ -185,11 +188,13 @@ class AppController extends GetxController {
 
       if (isOffline && !_isOffline) {
         _isOffline = true;
+        offline.value = true;
         if (!_noInternetEmitted) {
           _noInternetEmitted = true;
         }
       } else if (!isOffline && _isOffline) {
         _isOffline = false;
+        offline.value = false;
         _noInternetEmitted = false;
       }
     });

@@ -101,6 +101,7 @@ class DataController extends GetxController {
   void init() {
     stopPrescriptionPolling();
     state = DataState(homePageLayouts: []);
+    layoutFailed.value = false;
     cartItems.clear();
     isPrescriptionApproved.value = false;
     prescriptionOrderData.value = PrescriptionOrderData();
@@ -118,15 +119,31 @@ class DataController extends GetxController {
   RxList<CartData> cartItems = <CartData>[].obs;
 
   // -----------HOME PAGE LAYOUTS----------
-  Future<void> fetchHomePageLayouts() async {
-    var resp = await ApiCall.get(UrlApi.homeLayout);
-    LoggerUtil.instance.e(resp);
-    HomePageLayoutModel homePageLayoutModel = HomePageLayoutModel.fromJson(resp);
-    if (homePageLayoutModel.status == "success") {
-      state = state.copyWith(homePageLayouts: homePageLayoutModel.data ?? []);
-      initializePageLayouts();
+  /// True when the layout request failed and there is nothing older to show.
+  final RxBool layoutFailed = false.obs;
+  bool _isFetchingLayouts = false;
+
+  /// Returns false when the request failed. Blocks already on the page are kept in that case.
+  Future<bool> fetchHomePageLayouts() async {
+    if (_isFetchingLayouts) return true;
+    _isFetchingLayouts = true;
+    layoutFailed.value = false;
+    var loaded = false;
+    try {
+      final resp = await ApiCall.get(UrlApi.homeLayout);
+      final homePageLayoutModel = HomePageLayoutModel.fromJson(resp);
+      if (homePageLayoutModel.status == "success") {
+        state = state.copyWith(homePageLayouts: homePageLayoutModel.data ?? []);
+        initializePageLayouts();
+        loaded = true;
+      }
+    } catch (e) {
+      LoggerUtil.instance.logError("Error fetching home layout: $e");
+    } finally {
+      _isFetchingLayouts = false;
     }
-    return;
+    if (!loaded && !state.isLayoutInitialized) layoutFailed.value = true;
+    return loaded;
   }
 
   void initializePageLayouts() {

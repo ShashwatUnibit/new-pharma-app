@@ -1,114 +1,86 @@
-import 'package:flutter/material.dart';
+import 'package:drHeals/core/design_system/section_header.dart';
 import 'package:drHeals/core/helper/cacheNetworkImage.helper.dart';
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/routes/app_router_name.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
 import 'package:drHeals/data/models/category.model.dart';
+import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../../../core/utils/logger.util.dart';
 import '../../../data/models/homePageLayout.model.dart';
 
+/// "Shop by Category": ornament heading and a tinted panel with three tiles per row.
 class CategoryComponent extends StatelessWidget {
   const CategoryComponent({super.key, required this.categories, required this.data});
+
+  static const int _columns = 3;
+  static const double _gap = 10;
 
   final List<BaseCategoryItem> categories;
   final HomePageLayoutData data;
 
-  final List<Color> categoryColors = const [Color(0xFFFFF7ED), Color(0xFFFFFBEB), Color(0xFFFEF2F2), Color(0xFFFEFCE8), Color(0xFFF0FDF4), Color(0xFFFFEDD4), Color(0xFFFFE2E2), Color(0xFFFEF9C2)];
-
   @override
   Widget build(BuildContext context) {
+    if (categories.isEmpty) return const SizedBox.shrink();
+    final colors = context.appColors;
+    final tints = [
+      colors.primaryContainer,
+      colors.infoContainer,
+      colors.rxContainer,
+      colors.accentContainer,
+      colors.warningContainer,
+      colors.errorContainer,
+      colors.successContainer,
+    ];
+    final showViewAll = data.viewAllButton ?? false;
     return Semantics(
       label: "category_section",
       container: true,
       explicitChildNodes: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 20, right: 20, top: 20, bottom: 10),
-            child: Semantics(
-              label: "section_title",
-              value: data.title ?? "Shop by Category",
-              container: true,
-              excludeSemantics: true,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, 25, AppSpacing.screenPadding, 0),
+        child: Column(
+          children: [
+            _OrnamentHeading(data.title ?? "Shop by Category"),
+            const SizedBox(height: 1),
+            if (showViewAll)
+              Align(
+                alignment: Alignment.centerRight,
+                child: ViewAllLink(onTap: viewAllButtonClick),
+              ),
+            SizedBox(height: showViewAll ? 8 : 12),
+            Container(
+              padding: const EdgeInsets.all(_gap),
+              decoration: BoxDecoration(color: colors.primaryContainer, borderRadius: BorderRadius.circular(16)),
+              child: Column(
+                spacing: _gap,
                 children: [
-                  Text(
-                    data.title ?? "Shop by Category",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: context.colors.onSurface),
-                  ),
-                  if (data.viewAllButton ?? false)
-                    MaterialButton(
-                      onPressed: () => viewAllButtonClick(),
-                      minWidth: 0,
-                      visualDensity: VisualDensity.compact,
-                      highlightColor: Colors.transparent,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  for (var row = 0; row < categories.length; row += _columns)
+                    IntrinsicHeight(
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: _gap,
                         children: [
-                          Text(
-                            "View All",
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.primary),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(Icons.arrow_forward_ios, size: 12, color: context.colors.primary),
+                          for (var index = row; index < row + _columns; index++)
+                            Expanded(
+                              child: index < categories.length
+                                  ? _CategoryTile(
+                                      category: categories[index],
+                                      tint: tints[index % tints.length],
+                                      onTap: () => onCategoryClick(categories[index]),
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
                         ],
                       ),
                     ),
                 ],
               ),
             ),
-          ),
-          SizedBox(
-            height: categories.length <= 4 ? 92 : 206,
-            child: GridView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: categories.length <= 4 ? 1 : 2, // Two rows if more than 4
-                crossAxisSpacing: 15,
-                mainAxisSpacing: 12,
-                mainAxisExtent: 80,
-              ),
-              itemCount: categories.length,
-              itemBuilder: (context, index) {
-                final category = categories[index];
-                return MaterialButton(
-                  onPressed: () => onCategoryClick(category),
-                  minWidth: 0,
-                  padding: EdgeInsets.zero,
-                  visualDensity: VisualDensity.compact,
-                  highlightColor: Colors.transparent,
-                  splashColor: Colors.transparent,
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  child: Column(
-                    children: [
-                      Container(
-                        height: 64,
-                        width: 64,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(color: categoryColors[index % categoryColors.length], borderRadius: const BorderRadius.all(Radius.circular(100))),
-                        child: CacheNetworkImageHelper.getImage(category.icon ?? "", 48, 48, boxFit: BoxFit.contain, borderRadius: 100),
-                      ),
-                      const SizedBox(height: 5),
-                      Flexible(
-                        child: Text(
-                          category.name ?? "",
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: context.colors.onSurfaceVariant, height: 1),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -121,9 +93,119 @@ class CategoryComponent extends StatelessWidget {
 
   void onCategoryClick(BaseCategoryItem category) {
     if (category is Categories) {
-      appRouter.pushNamed(AppRoutes.browseProduct, extra: {"query": "&categoryId=${category.id}", "title": category.name});
+      appRouter.pushNamed(
+        AppRoutes.browseProduct,
+        extra: {"query": "&categoryId=${category.id}", "title": category.name},
+      );
     } else if (category is CategoryGroups) {
-      appRouter.pushNamed(AppRoutes.subCategory, extra: {"categoryItems": category.categories, "categoryName": category.name});
+      appRouter.pushNamed(
+        AppRoutes.subCategory,
+        extra: {"categoryItems": category.categories, "categoryName": category.name},
+      );
     }
+  }
+}
+
+class _OrnamentHeading extends StatelessWidget {
+  const _OrnamentHeading(this.title);
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.appColors.onSurfaceVariant;
+    final flare = Icon(Symbols.flare_rounded, size: 18, color: color);
+    final dash = Container(width: 22, height: 2, color: color);
+    return Semantics(
+      header: true,
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          children: [
+            flare,
+            const SizedBox(width: 10),
+            dash,
+            const SizedBox(width: 7),
+            Text(
+              title.toUpperCase(),
+              style: context.textStyles.bodyMedium?.copyWith(
+                fontSize: 13,
+                height: 18 / 13,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 1.4,
+                color: color,
+              ),
+            ),
+            const SizedBox(width: 7),
+            dash,
+            const SizedBox(width: 9),
+            flare,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  const _CategoryTile({required this.category, required this.tint, required this.onTap});
+
+  final BaseCategoryItem category;
+  final Color tint;
+  final VoidCallback onTap;
+
+  /// Shrinks the name just enough for its longest word to stay on one line.
+  TextStyle? _nameStyle(BuildContext context, String name) {
+    final style = context.textStyles.titleSmall?.copyWith(height: 17 / 14);
+    const gap = CategoryComponent._gap;
+    final panelWidth = context.widths - AppSpacing.screenPadding * 2;
+    final available = (panelWidth - gap * 4) / CategoryComponent._columns - gap * 2;
+    var longest = 0.0;
+    for (final word in name.split(' ')) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: MediaQuery.textScalerOf(context),
+      )..layout();
+      if (painter.width > longest) longest = painter.width;
+      painter.dispose();
+    }
+    if (longest <= available) return style;
+    return style?.copyWith(fontSize: 14 * (available - 1) / longest);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final name = category.name ?? "";
+    return Semantics(
+      button: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 118),
+          padding: const EdgeInsets.fromLTRB(10, 10, 10, 8),
+          decoration: BoxDecoration(color: context.appColors.surface, borderRadius: BorderRadius.circular(8)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                child: Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: _nameStyle(context, name)),
+              ),
+              const SizedBox(height: 4),
+              CacheNetworkImageHelper.getImage(
+                category.icon ?? "",
+                48,
+                60,
+                color: tint,
+                borderRadius: AppRadius.sm,
+                padding: 6,
+                boxFit: BoxFit.contain,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

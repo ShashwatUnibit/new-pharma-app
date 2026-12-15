@@ -1,359 +1,327 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:drHeals/core/helper/loading_helper.dart';
+import 'package:drHeals/core/design_system/arc_spinner.dart';
+import 'package:drHeals/core/design_system/error_state_card.dart';
+import 'package:drHeals/core/design_system/floating_cart_bar.dart';
+import 'package:drHeals/core/design_system/offline_banner.dart';
+import 'package:drHeals/core/helper/dialog_helper.dart';
 import 'package:drHeals/core/helper/snackbar_helper.dart';
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/routes/app_router_name.dart';
-import 'package:drHeals/core/utils/asset.util.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
-import 'package:drHeals/core/widgets/app_bar_widget.dart';
 import 'package:drHeals/core/widgets/bottom_nav_bar.dart';
-import 'package:drHeals/data/models/homePageLayout.model.dart';
-import 'package:drHeals/features/home/widgets/grid_card.dart';
-import 'package:drHeals/services/data_service.dart';
-import 'package:get/get.dart';
 import 'package:drHeals/features/home/controller/home_controller.dart';
+import 'package:drHeals/features/home/widgets/home_header.dart';
+import 'package:drHeals/features/home/widgets/home_skeleton.dart';
+import 'package:drHeals/features/home/widgets/quick_tile.dart';
+import 'package:drHeals/features/home/widgets/upload_rx_card.dart';
+import 'package:drHeals/services/app_service.dart';
+import 'package:drHeals/services/data_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:get/get.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../../core/helper/cacheNetworkImage.helper.dart';
-import '../../../core/helper/dialog_helper.dart';
-import '../../../core/widgets/address/bottomSheet/address_bottom_sheet.dart';
-import '../../../services/app_service.dart';
 
-class HomeView extends StatelessWidget {
-  HomeView({super.key});
+class HomeView extends StatefulWidget {
+  const HomeView({super.key});
 
+  @override
+  State<HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<HomeView> {
   final HomeController controller = Get.put(HomeController());
+  final AppController appController = Get.find<AppController>();
+  final DataController dataController = Get.find<DataController>();
+  DateTime? _lastBackPressed;
+
+  void _onBack() {
+    final now = DateTime.now();
+    if (_lastBackPressed == null || now.difference(_lastBackPressed!) > const Duration(seconds: 2)) {
+      _lastBackPressed = now;
+      SnackBarHelper.exitToast();
+    } else {
+      SystemNavigator.pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    DateTime? lastBackPressed;
-    final appController = Get.find<AppController>();
+    final colors = context.appColors;
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        final now = DateTime.now();
-        if (lastBackPressed == null || now.difference(lastBackPressed!) > const Duration(seconds: 2)) {
-          lastBackPressed = now;
-          SnackBarHelper.exitToast();
-          return;
-        } else {
-          SystemNavigator.pop();
-        }
-        return;
-      },
-      child: SafeArea(
-        top: false,
-        child: Scaffold(
-          backgroundColor: context.colors.surface,
-          appBar: PreferredSize(
-            preferredSize: const Size.fromHeight(100),
-            child: Obx(() {
-              final address = controller.appController.defaultAddress.value;
-              if (address.id == null) {
-                return AppBarComponent().buildAppBar(
-                  titleWidget: Row(
-                    children: [
-                      Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(color: context.colors.onPrimary.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(18)),
-                        child: Icon(Icons.location_on_outlined, color: context.colors.onPrimary, size: 30),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              "Deliver to",
-                              style: TextStyle(color: context.colors.onPrimary, fontSize: 14, fontWeight: FontWeight.w400),
-                            ),
-                            GestureDetector(
-                              onTap: () {
-                                if (appController.isGuest) {
-                                  DialogHelper.showGuestLoginDialog(context);
-                                  return;
-                                }
-                                appRouter.pushNamed(AppRoutes.myAddresses);
-                              },
-                              child: Text(
-                                "Add Address",
-                                style: TextStyle(
-                                  color: context.colors.onPrimary,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
-                                  decoration: TextDecoration.underline,
-                                  decorationColor: context.colors.onPrimary,
-                                ),
+      onPopInvokedWithResult: (didPop, result) => _onBack(),
+      child: Obx(() {
+        final offline = appController.offline.value;
+        final brightness = Theme.of(context).brightness;
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          // The offline banner is inverse, so the status bar icons are too.
+          value: offline
+              ? context.plainSystemBars.copyWith(
+                  statusBarIconBrightness: brightness,
+                  statusBarBrightness: brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+                )
+              : context.plainSystemBars,
+          child: Scaffold(
+            body: Column(
+              children: [
+                Container(
+                  height: MediaQuery.paddingOf(context).top,
+                  color: offline ? colors.onSurface : colors.primaryContainer,
+                ),
+                if (offline) OfflineBanner(onRetry: controller.reload),
+                Expanded(
+                  child: RefreshIndicator.noSpinner(
+                    onRefresh: controller.reload,
+                    child: SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: Stack(
+                        children: [
+                          Container(
+                            height: 150,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [colors.primaryContainer, colors.surface],
                               ),
                             ),
-                          ],
-                        ),
+                          ),
+                          Column(
+                            children: [
+                              const HomeHeader(),
+                              const _OrDivider(),
+                              _buildShortcuts(context),
+                              _buildServerBlocks(),
+                              const _HelpPrompt(),
+                              // Keeps the last block clear of the floating cart bar.
+                              const SizedBox(height: 145),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                  showBackButton: false,
-                  showCartIcon: true,
-                );
-              }
-
-              final title = "${address.city}, India";
-              return AppBarComponent().buildFromConfig(
-                AppBarConfig.location(
-                  title: title,
-                  onTitleTap: () => showAddressBottomSheet(context, selectedId: address.id ?? ""),
                 ),
-              );
-            }),
+              ],
+            ),
+            floatingActionButton: const FloatingCartBar(),
+            floatingActionButtonLocation: const _CartBarLocation(),
+            bottomNavigationBar: BottomNavBarComponent(activeIndex: 0),
           ),
-          body: ListView(
-            padding: EdgeInsets.only(bottom: 100),
+        );
+      }),
+    );
+  }
+
+  Widget _buildShortcuts(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenPadding),
+      child: Column(
+        spacing: AppSpacing.s3,
+        children: [
+          Obx(
+            () => UploadRxCard(
+              actionNeeded: dataController.isPrescriptionApproved.value,
+              onTap: () => _openGated(context, AppRoutes.uploadPrescription),
+            ),
+          ),
+          Row(
+            spacing: AppSpacing.s2,
             children: [
-              //Search Bar
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                decoration: BoxDecoration(color: context.colors.primaryContainer),
-                child: ElevatedButton(
-                  onPressed: () {
-                    Get.delete<SearchController>();
-                    appRouter.pushNamed(AppRoutes.search);
-                  },
-                  style: ButtonStyle(
-                    minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 50)),
-                    shape: WidgetStatePropertyAll(
-                      RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: context.colors.outlineVariant, width: 0.3),
-                      ),
-                    ),
-                    backgroundColor: WidgetStatePropertyAll(context.colors.surface),
-                    overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(Icons.search, color: context.colors.onSurfaceVariant, size: 25),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          "Search medicines, brands, etc.",
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.textStyles.titleMedium?.copyWith(color: context.colors.onSurfaceVariant),
-                        ),
-                      ),
-                    ],
+              Expanded(
+                child: Obx(
+                  () => QuickTile(
+                    icon: Symbols.replay_rounded,
+                    title: 'Quick Order',
+                    subtitle: 'Reorder easily',
+                    loading: controller.isQuickOrdering.value,
+                    onTap: () => controller.onQuickOrderClick(context),
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
-              // Shortcuts 4 grid
-              GridView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                primary: false,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 15, crossAxisSpacing: 15, mainAxisExtent: 128),
-                children: [
-                  GridCard(
-                    shortcut: HomeShortcut(
-                      title: "Quick Order",
-                      subtitle: "Reorder easily",
-                      iconImage: AssetUtil.quickOrder(),
-                      iconColor: context.colors.onPrimary,
-                      iconCardColor: Color(0xFFFFA500),
-                      cardColor: const Color(0xFFFFF9EF),
-                      onTap: () => controller.onQuickOrderClick(context),
-                    ),
-                  ),
-                  GridCard(
-                    shortcut: HomeShortcut(
-                      title: 'Track Order',
-                      subtitle: 'Real-time updates',
-                      iconImage: AssetUtil.trackOrder(),
-                      iconColor: context.colors.onPrimary,
-                      iconCardColor: Color(0xFF0000A2),
-                      cardColor: const Color(0xFFEEF4FF),
-                      onTap: () {
-                        if (appController.isGuest) {
-                          DialogHelper.showGuestLoginDialog(context);
-                        } else {
-                          appRouter.pushNamed(AppRoutes.myOrders);
-                        }
-                      },
-                    ),
-                  ),
-                  Obx(() {
-                    final dataController = Get.find<DataController>();
-                    final isApproved = dataController.isPrescriptionApproved.value;
-                    return GridCard(
-                      shortcut: HomeShortcut(
-                        title: 'Upload Rx',
-                        subtitle: 'Get your medicines',
-                        iconImage: AssetUtil.document(),
-                        iconColor: context.colors.onPrimary,
-                        cardColor: const Color(0xFFF0FDFA),
-                        badgeText: isApproved ? 'Action Needed' : null,
-                        badgeColor: context.colors.error,
-                        onTap: () {
-                          if (appController.isGuest) {
-                            DialogHelper.showGuestLoginDialog(context);
-                          } else {
-                            appRouter.pushNamed(AppRoutes.uploadPrescription);
-                          }
-                        },
-                        iconCardColor: Color(0xFF01C9AC),
-                      ),
-                    );
-                  }),
-                  GridCard(
-                    shortcut: HomeShortcut(
-                      title: 'Emergency',
-                      subtitle: '60 min delivery',
-                      iconImage: AssetUtil.error(),
-                      iconColor: context.colors.onPrimary,
-                      iconCardColor: Color(0xFFFF3B3B),
-                      cardColor: const Color(0xFFFFF1F2),
-                      isEmergency: true,
-                      onTap: () async {
-                        final phone = appController.appConfig.sosNumber;
-                        if (phone != null && phone.isNotEmpty) {
-                          final Uri url = Uri(scheme: 'tel', path: phone);
-                          if (await canLaunchUrl(url)) {
-                            await launchUrl(url);
-                          } else {
-                            SnackBarHelper.error("Could not launch dialer");
-                          }
-                        } else {
-                          SnackBarHelper.error("Support contact not available");
-                        }
-                      },
-                    ),
-                  ),
-                ],
+              Expanded(
+                child: QuickTile(
+                  icon: Symbols.local_shipping_rounded,
+                  title: 'Track Order',
+                  subtitle: 'Real-time updates',
+                  onTap: () => _openGated(context, AppRoutes.myOrders),
+                ),
               ),
-              //Carousel Banners from backend
-              Obx(() {
-                final dataController = Get.find<DataController>();
-                final dataState = dataController.state;
-                if (!dataState.isLayoutInitialized) {
-                  return Center(
-                    child: Padding(padding: const EdgeInsets.symmetric(vertical: 50), child: LoadingPage.listLoading()),
-                  );
-                } else {
-                  return ListView.builder(
-                    primary: false,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: dataState.homePageLayouts.length,
-                    itemBuilder: (context, index) {
-                      final HomePageLayoutData data = dataState.homePageLayouts[index];
-                      final Future<Widget?>? cardFuture = data.cardFuture;
-                      return FutureBuilder(
-                        future: cardFuture,
-                        builder: (_, snapshot) {
-                          if (snapshot.connectionState == ConnectionState.done) {
-                            return snapshot.data ?? SizedBox.shrink();
-                          } else {
-                            return Center(
-                              child: Padding(padding: const EdgeInsets.symmetric(vertical: 20), child: LoadingPage.listLoading()),
-                            );
-                          }
-                        },
-                      );
-                    },
-                  );
-                }
-              }),
-
-              Obx(() {
-                final dataController = Get.find<DataController>();
-                if (dataController.state.homePageLayouts.isEmpty) {
-                  return FutureBuilder(
-                    future: dataController.fetchHomePageLayouts(),
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState == ConnectionState.waiting) {
-                        return Center(
-                          child: Padding(padding: const EdgeInsets.symmetric(vertical: 50), child: LoadingPage.listLoading()),
-                        );
-                      } else {
-                        return const SizedBox.shrink();
-                      }
-                    },
-                  );
-                }
-                return const SizedBox.shrink();
-              }),
-              const SizedBox(height: 20),
+              Expanded(
+                child: QuickTile(
+                  icon: Symbols.emergency_rounded,
+                  title: 'Emergency',
+                  subtitle: '60 min delivery',
+                  badge: 'Bangalore Only',
+                  emergency: true,
+                  onTap: _callEmergency,
+                ),
+              ),
             ],
           ),
+        ],
+      ),
+    );
+  }
 
-          floatingActionButton: Obx(() {
-            final dataController = Get.find<DataController>();
-            final cartItems = dataController.cartItems;
-            final cartCount = appController.state.cartCount;
+  Widget _buildServerBlocks() {
+    return Obx(() {
+      final state = dataController.state;
+      if (dataController.layoutFailed.value) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, 14, AppSpacing.screenPadding, 0),
+          child: ErrorStateCard(
+            title: 'Couldn’t load your home page',
+            message: 'Something went wrong while loading offers and products. Your cart is safe.',
+            onRetry: dataController.fetchHomePageLayouts,
+          ),
+        );
+      }
+      if (!state.isLayoutInitialized) {
+        // Also covers a login or logout that reset the data while this page stayed open.
+        WidgetsBinding.instance.addPostFrameCallback((_) => dataController.fetchHomePageLayouts());
+        return const HomeSkeleton();
+      }
+      return Column(
+        children: [
+          if (controller.isRefreshing.value) const _RefreshDisc(),
+          for (final block in state.homePageLayouts)
+            FutureBuilder<Widget?>(
+              key: ValueKey(block.id),
+              future: block.cardFuture,
+              builder: (context, snapshot) {
+                // A refresh keeps the previous content on screen until the new one arrives.
+                if (snapshot.connectionState != ConnectionState.done && !snapshot.hasData) {
+                  return HomeBlockSkeleton(type: block.type);
+                }
+                return snapshot.data ?? const SizedBox.shrink();
+              },
+            ),
+        ],
+      );
+    });
+  }
 
-            if (cartCount == 0 || cartItems.isEmpty) {
-              return const SizedBox.shrink();
-            }
+  void _openGated(BuildContext context, String route) {
+    if (appController.isGuest) {
+      DialogHelper.showGuestLoginDialog(context);
+    } else {
+      appRouter.pushNamed(route);
+    }
+  }
 
-            final latestProduct = cartItems.last.productId;
-            final imageUrl = latestProduct?.imagesAndMedia?.thumbnailImage ?? "";
+  Future<void> _callEmergency() async {
+    final phone = appController.appConfig.sosNumber;
+    if (phone == null || phone.isEmpty) {
+      SnackBarHelper.error("Support contact not available");
+      return;
+    }
+    final url = Uri(scheme: 'tel', path: phone);
+    if (await canLaunchUrl(url)) {
+      await launchUrl(url);
+    } else {
+      SnackBarHelper.error("Could not launch dialer");
+    }
+  }
+}
 
-            return GestureDetector(
-              onTap: () => appRouter.pushNamed(AppRoutes.cart),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: context.colors.primary,
-                  borderRadius: BorderRadius.circular(100),
-                  boxShadow: [BoxShadow(color: context.colors.primary.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 2))],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      clipBehavior: Clip.antiAlias,
-                      child: imageUrl.isNotEmpty ? CacheNetworkImageHelper.getImage(imageUrl, 48, 48) : Icon(Icons.shopping_cart_outlined, color: context.colors.primary, size: 24),
-                    ),
-                    const SizedBox(width: 12),
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "View cart",
-                          style: context.textStyles.titleMedium?.copyWith(color: context.colors.onPrimary, fontWeight: FontWeight.w500, fontSize: 14, height: 1.1),
-                        ),
-                        Text(
-                          "$cartCount ${cartCount > 1 ? 'Items' : 'Item'}",
-                          style: context.textStyles.bodyMedium?.copyWith(color: context.colors.onPrimary.withValues(alpha: 0.9), fontWeight: FontWeight.w400, fontSize: 12),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(width: 16),
-                    // Chevron icon
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: context.colors.onPrimary.withValues(alpha: 0.3), width: 1),
-                      ),
-                      child: Icon(Icons.chevron_right_rounded, color: context.colors.onPrimary, size: 24),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-          floatingActionButtonLocation: FloatingActionButtonLocation.centerFloat,
-          bottomNavigationBar: BottomNavBarComponent(activeIndex: 0),
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final line = Expanded(child: Container(height: 1, color: colors.outline.withValues(alpha: 0.6)));
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, 14, AppSpacing.screenPadding, 13),
+      child: Row(
+        spacing: 6,
+        children: [
+          line,
+          Text('OR', style: context.textStyles.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
+          line,
+        ],
+      ),
+    );
+  }
+}
+
+class _RefreshDisc extends StatelessWidget {
+  const _RefreshDisc();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Refreshing',
+      // The disc hangs 8 into the top gap of the first block.
+      child: SizedBox(
+        height: 44,
+        child: OverflowBox(
+          alignment: Alignment.topCenter,
+          maxHeight: 52,
+          child: Container(
+            width: 40,
+            height: 40,
+            margin: const EdgeInsets.only(top: AppSpacing.s3),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: context.appColors.surface,
+              shape: BoxShape.circle,
+              boxShadow: context.appShadows.s2,
+            ),
+            child: const ArcSpinner(),
+          ),
         ),
       ),
     );
+  }
+}
+
+class _HelpPrompt extends StatelessWidget {
+  const _HelpPrompt();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, 28, AppSpacing.screenPadding, 0),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Semantics(
+          button: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => appRouter.pushNamed(AppRoutes.helpAndSupport),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Need a little help?',
+                    style: context.textStyles.displayMedium?.copyWith(letterSpacing: 0, color: colors.primaryContainer),
+                  ),
+                ),
+                Text(
+                  'Tell us what you’re looking for ›',
+                  style: context.textStyles.titleSmall?.copyWith(fontSize: 15, height: 20 / 15, color: colors.primary),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Full width, 12 above the bottom navigation.
+class _CartBarLocation extends FloatingActionButtonLocation {
+  const _CartBarLocation();
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
+    return Offset(0, geometry.contentBottom - geometry.floatingActionButtonSize.height - AppSpacing.s3);
   }
 }

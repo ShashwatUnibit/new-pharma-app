@@ -58,7 +58,7 @@ abstract final class AppSizes {
 
   /// Minimum touch target for every tappable element.
   static const double touchMin = 48;
-  static const double buttonHeight = 52;
+  static const double buttonHeight = 40;
   static const double buttonHeightS = 36;
   static const double fieldHeight = 52;
 

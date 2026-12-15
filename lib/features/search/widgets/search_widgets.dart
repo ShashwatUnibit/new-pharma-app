@@ -110,7 +110,7 @@ class NoResultsView extends StatelessWidget {
             const SizedBox(height: 32),
             SizedBox(
               width: double.infinity,
-              height: 50,
+              height: 40,
               child: ElevatedButton(
                 onPressed: onWhatsAppTap,
                 style: ElevatedButton.styleFrom(

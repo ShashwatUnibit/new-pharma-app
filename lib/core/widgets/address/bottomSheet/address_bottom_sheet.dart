@@ -1,17 +1,21 @@
-import 'package:get/get.dart';
-import 'package:drHeals/core/helper/loading_helper.dart';
+import 'package:drHeals/core/design_system/app_bottom_sheet.dart';
+import 'package:drHeals/core/design_system/skeleton.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
 import 'package:drHeals/core/widgets/address/add/add_address.dart';
 import 'package:drHeals/core/widgets/address/bottomSheet/address_bottom_sheet_controller.dart';
-import 'package:drHeals/core/widgets/address/card/addressCard.component.dart';
-import 'package:drHeals/core/widgets/main_button.dart';
+import 'package:drHeals/core/widgets/address/card/address_radio_card.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_scroll_shadow/flutter_scroll_shadow.dart';
+import 'package:get/get.dart';
 import 'package:lazy_load_scrollview/lazy_load_scrollview.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
+/// Sheet height as part of the screen: 600 of 844 dp.
+const double _heightFactor = 600 / 844;
 
 Future<void> showAddressBottomSheet(BuildContext context, {required String selectedId}) async {
   final controller = Get.put(AddressBottomSheetController());
-  
+
   WidgetsBinding.instance.addPostFrameCallback((_) {
     controller.init(selectedId);
   });
@@ -19,103 +23,95 @@ Future<void> showAddressBottomSheet(BuildContext context, {required String selec
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) {
-      final height = MediaQuery.of(ctx).size.height;
-      return SizedBox(
-        height: height * 0.9,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    showDragHandle: false,
+    clipBehavior: Clip.antiAlias,
+    builder: (ctx) => SizedBox(
+      height: MediaQuery.sizeOf(ctx).height * _heightFactor,
+      child: AppBottomSheet(
+        title: 'Select Address',
+        child: _AddressList(controller: controller, onAdd: () => showAddAddressDialog(context)),
+      ),
+    ),
+  );
+}
+
+class _AddressList extends StatelessWidget {
+  const _AddressList({required this.controller, required this.onAdd});
+
+  final AddressBottomSheetController controller;
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final state = controller.state;
+      final addresses = state.addresses;
+      return LazyLoadScrollView(
+        onEndOfPage: controller.onScrollEnd,
+        isLoading: state.isLoading,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.s5,
+            AppSpacing.s2,
+            AppSpacing.s5,
+            AppSpacing.s5 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
-            MaterialButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(borderRadius: const BorderRadius.all(Radius.circular(100)), color: context.colors.surface),
-                child: Icon(Icons.close_rounded, size: 20, color: context.colors.onSurface),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.only(top: 10),
-                decoration: BoxDecoration(
-                  borderRadius: const BorderRadius.only(topLeft: Radius.circular(20), topRight: Radius.circular(20)),
-                  color: context.colors.primaryContainer,
+            _AddAddressButton(onPressed: onAdd),
+            const SizedBox(height: AppSpacing.s3),
+            for (final address in addresses)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: AddressRadioCard(
+                  address: address,
+                  selected: address.id == state.selectedAddressId,
+                  onTap: () => controller.selectAddress(address),
                 ),
+              ),
+            if (state.isLoading)
+              SkeletonGroup(
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
+                  spacing: 10,
                   children: [
-                    Text(
-                      "Select Address",
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, color: context.colors.onSurface),
-                    ),
-                    const SizedBox(height: 6),
-                    Divider(color: context.colors.outline.withValues(alpha: .5), height: 1),
-                    Expanded(
-                      child: ScrollShadow(
-                        color: context.colors.shadow,
-                        child: Obx(() {
-                          final state = controller.state;
-                          return LazyLoadScrollView(
-                            onEndOfPage: () => controller.onScrollEnd(),
-                            isLoading: state.isLoading,
-                            child: ListView(
-                              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-                              children: [
-                                MainButton(
-                                  text: "Add Address",
-                                  onPressed: () => showAddAddressDialog(context),
-                                  preIcon: Icons.add_rounded,
-                                  borderColor: context.colors.primary,
-                                  onButtonColor: context.colors.primary,
-                                  buttonColor: Colors.transparent,
-                                  height: 40,
-                                ),
-                                const SizedBox(height: 10),
-                                state.addresses.isEmpty && !state.isLoading
-                                    ? Padding(
-                                        padding: const EdgeInsets.only(top: 50),
-                                        child: Text(
-                                          "No addresses found. Please add an address.",
-                                          textAlign: TextAlign.center,
-                                          style: TextStyle(fontSize: 16, color: context.colors.onSurface.withValues(alpha: .7)),
-                                        ),
-                                      )
-                                    : ListView.separated(
-                                        shrinkWrap: true,
-                                        primary: false,
-                                        physics: const NeverScrollableScrollPhysics(),
-                                        itemCount: state.addresses.length,
-                                        separatorBuilder: (context, index) => const SizedBox(height: 5),
-                                        itemBuilder: (context, index) => GestureDetector(
-                                          onTap: () => controller.selectAddress(state.addresses[index]),
-                                          child: AddressCard(
-                                            addressData: state.addresses[index],
-                                            isSelected: state.addresses[index].id == state.selectedAddressId,
-                                            showButtons: true,
-                                          ),
-                                        ),
-                                      ),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
-                                  child: state.isLoading ? LoadingPage.listLoading() : const SizedBox.shrink(),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                      ),
-                    ),
+                    for (var i = 0; i < (addresses.isEmpty ? 3 : 1); i++)
+                      const SkeletonBox(width: double.infinity, height: 115, radius: AppRadius.md),
                   ],
                 ),
+              )
+            else if (addresses.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.s10),
+                child: Text(
+                  'No addresses found. Please add an address.',
+                  textAlign: TextAlign.center,
+                  style: context.textStyles.bodyMedium?.copyWith(color: context.appColors.onSurfaceVariant),
+                ),
               ),
-            ),
           ],
         ),
       );
-    },
-  );
+    });
+  }
+}
+
+class _AddAddressButton extends StatelessWidget {
+  const _AddAddressButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return FilledButton.icon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.primaryContainer,
+        foregroundColor: colors.onPrimaryContainer,
+        minimumSize: const Size.fromHeight(52),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+      ),
+      icon: const Icon(Symbols.add_rounded, size: AppSizes.iconM),
+      label: const Text('Add Address'),
+    );
+  }
 }

@@ -1,8 +1,11 @@
-import 'package:flutter/material.dart';
-import 'package:drHeals/core/utils/asset.util.dart';
+import 'package:drHeals/core/design_system/section_header.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
 import 'package:drHeals/data/models/homePageLayout.model.dart';
 import 'package:drHeals/data/models/homeReview.model.dart';
+import 'package:drHeals/features/home/widgets/card_row.dart';
+import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/routes/app_router.dart';
 import '../../../core/routes/app_router_name.dart';
@@ -17,21 +20,15 @@ class HomeReviewCardComponent extends StatelessWidget {
   Widget build(BuildContext context) {
     if (reviews.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 20),
-        SizedBox(
-          height: 250,
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            scrollDirection: Axis.horizontal,
-            itemCount: reviews.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 15),
-            itemBuilder: (context, index) => _ReviewCard(review: reviews[index]),
-          ),
-        ),
-      ],
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.sectionGap),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SectionHeader(data.title ?? "Customer Reviews", onViewAll: onViewAllClick),
+          CardRow(children: [for (final review in reviews) _ReviewCard(review: review)]),
+        ],
+      ),
     );
   }
 
@@ -47,44 +44,58 @@ class _ReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      width: context.widths * 0.7,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: colors.primaryContainer.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.5)),
-      ),
+    final colors = context.appColors;
+    final text = context.textStyles;
+    return HomeCard(
+      width: 280,
+      padding: const EdgeInsets.fromLTRB(13, 9, 13, 15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Image.asset(AssetUtil.reviewIcon(), width: 20, height: 20, color: context.colors.primary),
-          const SizedBox(height: 5),
-          Text(
-            review.title ?? "",
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14),
-          ),
-          const SizedBox(height: 5),
-          SizedBox(
-            height: 120,
-            child: Text(review.comment ?? "", style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant, height: 1.4)),
-          ),
-          const SizedBox(height: 5),
-          Row(
-            children: [
-              CircleAvatar(
-                maxRadius: 15,
-                backgroundColor: context.colors.outline,
+          ExcludeSemantics(
+            child: SizedBox(
+              height: 26,
+              child: OverflowBox(
+                maxHeight: 48,
+                alignment: Alignment.topLeft,
                 child: Text(
-                  review.name?[0] ?? "U",
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.onPrimaryContainer),
+                  '“',
+                  textScaler: TextScaler.noScaling,
+                  style: text.displayMedium?.copyWith(
+                    fontSize: 36,
+                    height: 0.83,
+                    letterSpacing: 0,
+                    color: colors.primary,
+                  ),
                 ),
               ),
-              SizedBox(width: 5),
-              Text(review.name ?? "Customer", style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 14)),
+            ),
+          ),
+          Text(review.title ?? "", maxLines: 2, overflow: TextOverflow.ellipsis, style: text.titleSmall),
+          const SizedBox(height: 4),
+          Text(
+            review.comment ?? "",
+            maxLines: 4,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+          ),
+          const Spacer(),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              // The API sends no rating: always five stars, as in the design and on the reviews page.
+              for (var star = 0; star < 5; star++)
+                Icon(Symbols.star_rounded, size: AppSizes.iconS, fill: 1, color: colors.rating),
+              const SizedBox(width: AppSpacing.s3),
+              Expanded(
+                child: Text(
+                  review.name ?? "Customer",
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: text.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ),
             ],
           ),
         ],

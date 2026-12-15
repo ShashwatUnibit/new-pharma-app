@@ -16,7 +16,10 @@ class ArcSpinner extends StatefulWidget {
 }
 
 class _ArcSpinnerState extends State<ArcSpinner> with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(vsync: this, duration: const Duration(milliseconds: 800))..repeat();
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 800),
+  )..repeat();
 
   @override
   void dispose() {
@@ -28,7 +31,10 @@ class _ArcSpinnerState extends State<ArcSpinner> with SingleTickerProviderStateM
   Widget build(BuildContext context) {
     return RotationTransition(
       turns: _controller,
-      child: CustomPaint(size: const Size.square(18), painter: _ArcPainter(widget.color ?? context.appColors.primary, widget.strokeWidth)),
+      child: CustomPaint(
+        size: const Size.square(18),
+        painter: _ArcPainter(widget.color ?? context.appColors.primary, widget.strokeWidth),
+      ),
     );
   }
 }

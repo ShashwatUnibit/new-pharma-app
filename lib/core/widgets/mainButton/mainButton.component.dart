@@ -1,3 +1,4 @@
+import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -7,7 +8,7 @@ class MainButtonComponent extends StatelessWidget {
     required this.text,
     required this.onPressed,
     this.width = double.infinity,
-    this.height = 50,
+    this.height = AppSizes.buttonHeight,
     this.backgroundColor,
     this.textColor,
     this.preIcon,

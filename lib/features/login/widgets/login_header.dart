@@ -57,7 +57,7 @@ class LoginHeader extends StatelessWidget {
                 const SizedBox(height: 93),
                 Text(
                   'Welcome Back',
-                  style: context.textStyles.displaySmall?.copyWith(color: colors.onPrimaryContainer),
+                  style: context.textStyles.headlineMedium?.copyWith(color: colors.onPrimaryContainer),
                 ),
                 Text(
                   'Login to continue',

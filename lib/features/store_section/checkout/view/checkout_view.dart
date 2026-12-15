@@ -689,7 +689,7 @@ class CheckoutView extends StatelessWidget {
                       }),
                     ],
                   ),
-                  MainButton(text: "Place Order", onPressed: controller.placeOrder, height: 48, width: 140, borderRadius: 10),
+                  MainButton(text: "Place Order", onPressed: controller.placeOrder, width: 140, borderRadius: 10),
                 ],
               ),
             ),

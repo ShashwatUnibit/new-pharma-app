@@ -99,7 +99,7 @@ class CartView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  MainButton(text: "Shop Now", onPressed: () => appRouter.pushNamed(AppRoutes.home), width: 120, height: 45),
+                  MainButton(text: "Shop Now", onPressed: () => appRouter.pushNamed(AppRoutes.home), width: 120),
                 ],
               );
             }
@@ -200,7 +200,6 @@ class CartView extends StatelessWidget {
                       text: "Proceed to Checkout",
                       onPressed: () => cartController.proceedToCheckout(context),
                       width: double.infinity,
-                      height: 50,
                       borderRadius: 12,
                     ),
                   ),

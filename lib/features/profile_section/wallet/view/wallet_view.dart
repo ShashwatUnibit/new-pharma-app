@@ -158,7 +158,7 @@ class WalletView extends StatelessWidget {
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
-            height: 45,
+            height: 40,
             child: ElevatedButton.icon(
               onPressed: () => WalletRechargeDialog.show(context),
               icon: const Icon(Icons.add, color: Colors.white),

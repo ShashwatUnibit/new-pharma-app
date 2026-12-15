@@ -4,10 +4,11 @@ import 'package:get/get.dart';
 import 'package:drHeals/core/utils/key.util.dart';
 import 'package:drHeals/core/utils/logger.util.dart';
 import 'package:drHeals/data/models/address.model.dart';
-import 'package:drHeals/data/models/product.model.dart';
 import 'package:drHeals/services/app_service.dart';
 import 'package:drHeals/services/socket_service.dart';
-import 'package:logger/logger.dart';
+import 'package:drHeals/core/helper/snackbar_helper.dart';
+import 'package:drHeals/services/data_service.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import '../../../core/api/call.api.dart';
 import '../../../core/api/url.api.dart';
 import '../../../core/helper/dialog_helper.dart';
@@ -17,11 +18,11 @@ import '../../../data/models/order.model.dart';
 import '../../../data/models/response.model.dart';
 
 class HomeController extends GetxController {
-  final _state = Rx<Map<String, List<ProductData>>>({});
-  Map<String, List<ProductData>> get state => _state.value;
-  set state(Map<String, List<ProductData>> value) => _state.value = value;
   Rx<OrderData> orderData = OrderData().obs;
   late final SocketService socketService;
+
+  final RxBool isQuickOrdering = false.obs;
+  final RxBool isRefreshing = false.obs;
 
   final Rxn<AddressData> defaultAddress = Rxn<AddressData>();
 
@@ -43,46 +44,13 @@ class HomeController extends GetxController {
     super.onClose();
   }
 
-  void upsertCardProducts(String layoutId, List<ProductData> products) {
-    state = {...state, layoutId: products};
-  }
-
   void streamUpdate(Map<String, dynamic> event) {
-    final key = event['key'];
     final eventName = event['event'];
 
     if (eventName == KeyUtil.addressSelected) {
       if (event['value'] is AddressData) {
         defaultAddress.value = event['value'];
       }
-    }
-
-    if (key != KeyUtil.wishAction) return;
-
-    final productId = event['data']?['productId'] ?? '';
-    final wishId = event['data']?['wishId'] ?? '';
-    if (productId.isEmpty) return;
-
-    bool touched = false;
-    final updated = <String, List<ProductData>>{};
-
-    state.forEach((layoutId, products) {
-      final newProducts = products.map((product) {
-        if (product.id == productId) {
-          touched = true;
-          if (product.dynamicAttributes == null) {
-            product.setDynamicAttributes = DynamicAttributes();
-          }
-          product.dynamicAttributes?.setIsInWishlist = wishId;
-        }
-        return product;
-      }).toList();
-      updated[layoutId] = newProducts;
-    });
-
-    if (touched) {
-      LoggerUtil.instance.i('StoreHomeController: wish update for product $productId -> $wishId');
-      state = updated;
     }
   }
 
@@ -94,19 +62,50 @@ class HomeController extends GetxController {
     }
   }
 
+  /// Pull to refresh and the offline banner's Retry.
+  Future<void> reload() async {
+    if (isRefreshing.value) return;
+    isRefreshing.value = true;
+    try {
+      final dataController = Get.find<DataController>();
+      final loaded = await dataController.fetchHomePageLayouts();
+      if (!loaded && !dataController.layoutFailed.value && !appController.offline.value) {
+        SnackBarHelper.error("Something went wrong");
+      }
+    } finally {
+      isRefreshing.value = false;
+    }
+  }
+
   getRecentOrders() async {
-    var resp = await ApiCall.get("${UrlApi.orders}?page=1&limit=1&status=Delivered");
-    OrderModel orderModel = OrderModel.fromJson(resp);
-    if (orderModel.status == "success" && orderModel.data?.orders != null) {
-      if (orderModel.data!.orders![0].products != null) {
-        for (var product in orderModel.data!.orders![0].products!) {
+    if (isQuickOrdering.value) return;
+    isQuickOrdering.value = true;
+    VoidCallback? closeToast;
+    try {
+      var resp = await ApiCall.get("${UrlApi.orders}?page=1&limit=1&status=Delivered");
+      OrderModel orderModel = OrderModel.fromJson(resp);
+      final orders = orderModel.data?.orders ?? [];
+      final hasOrder = orderModel.status == "success" && orders.isNotEmpty;
+      final products = hasOrder ? orders.first.products : null;
+      if (products != null && products.isNotEmpty) {
+        final count = products.length;
+        closeToast = SnackBarHelper.progress(
+          "Adding $count ${count == 1 ? 'item' : 'items'} from your last order…",
+          icon: Symbols.replay_rounded,
+        );
+        for (var product in products) {
           await addToCart(product.productId!, product.quantity!.toInt());
         }
       }
-      appRouter.pushNamed(AppRoutes.cart);
-    } else {
-      appRouter.pushNamed(AppRoutes.cart);
+    } catch (e) {
+      LoggerUtil.instance.logError("Quick order failed: $e");
+      SnackBarHelper.error("Something went wrong");
+      return;
+    } finally {
+      closeToast?.call();
+      isQuickOrdering.value = false;
     }
+    appRouter.pushNamed(AppRoutes.cart);
   }
 
   Future<void> addToCart(String productId, int quantity) async {

@@ -44,6 +44,8 @@ class AddressBottomSheetController extends GetxController {
   }
 
   void init(String selectedId) {
+    currentPage = 1;
+    totalPages = 1;
     state = AddressBottomSheetState(selectedAddressId: selectedId);
     fetchAddresses();
   }

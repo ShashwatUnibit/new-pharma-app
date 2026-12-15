@@ -597,7 +597,7 @@ class ProductDetailsView extends StatelessWidget {
                 : Obx(() {
                     final dataController = Get.find<DataController>();
                     final isInCart = dataController.isInCart(product.id ?? "");
-                    return MainButton(text: isInCart ? "Go to Cart" : "Add to Cart", onPressed: isInCart ? () => controller.goToCart() : () => controller.addToCart(), height: 54, borderRadius: 16);
+                    return MainButton(text: isInCart ? "Go to Cart" : "Add to Cart", onPressed: isInCart ? () => controller.goToCart() : () => controller.addToCart(), borderRadius: 16);
                   }),
           ),
         ],

@@ -1,5 +1,6 @@
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/utils/logger.util.dart';
+import 'package:drHeals/core/theme/app_colors.dart';
 import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
 import 'package:flutter/material.dart';
@@ -66,10 +67,40 @@ class SnackBarHelper {
 
   /// Green bar of the OTP page. Sits above the page footer, or above the keyboard when it is open.
   static void otpSent(String message) {
+    _showBar(
+      message,
+      icon: Symbols.check_circle_rounded,
+      background: (colors) => colors.success,
+      foreground: (colors) => colors.onSuccess,
+      bottom: 64,
+      duration: const Duration(seconds: 3),
+    );
+  }
+
+  /// Dark bar above the bottom navigation for work in progress. Stays until the returned callback runs.
+  static VoidCallback progress(String message, {required IconData icon}) {
+    return _showBar(
+      message,
+      icon: icon,
+      background: (colors) => colors.onSurface,
+      foreground: (colors) => colors.surface,
+      bottom: AppSizes.bottomNavHeight + AppSpacing.s4,
+    );
+  }
+
+  /// Shows a one-line bar and returns the callback that removes it.
+  static VoidCallback _showBar(
+    String message, {
+    required IconData icon,
+    required Color Function(AppColors colors) background,
+    required Color Function(AppColors colors) foreground,
+    required double bottom,
+    Duration? duration,
+  }) {
     final overlay = navigatorKey.currentState?.overlay;
     if (overlay == null) {
       LoggerUtil.instance.logError('Overlay is null, cannot show snackbar');
-      return;
+      return () {};
     }
     _removeCurrentEntry?.call();
 
@@ -88,7 +119,7 @@ class SnackBarHelper {
         return Positioned(
           left: AppSpacing.s4,
           right: AppSpacing.s4,
-          bottom: keyboard > 0 ? keyboard + AppSpacing.s3 : MediaQuery.paddingOf(context).bottom + 64,
+          bottom: keyboard > 0 ? keyboard + AppSpacing.s3 : MediaQuery.paddingOf(context).bottom + bottom,
           child: Semantics(
             liveRegion: true,
             child: Material(
@@ -97,16 +128,16 @@ class SnackBarHelper {
                 constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: colors.success,
+                  color: background(colors),
                   borderRadius: BorderRadius.circular(8),
                   boxShadow: context.appShadows.s2,
                 ),
                 child: Row(
                   spacing: 10,
                   children: [
-                    Icon(Symbols.check_circle_rounded, size: AppSizes.iconL, fill: 1, color: colors.onSuccess),
+                    Icon(icon, size: AppSizes.iconL, fill: 1, color: foreground(colors)),
                     Expanded(
-                      child: Text(message, style: context.textStyles.bodyMedium?.copyWith(color: colors.onSuccess)),
+                      child: Text(message, style: context.textStyles.bodyMedium?.copyWith(color: foreground(colors))),
                     ),
                   ],
                 ),
@@ -119,7 +150,8 @@ class SnackBarHelper {
     _currentEntry = entry;
     _removeCurrentEntry = removeEntry;
     overlay.insert(entry);
-    Future.delayed(const Duration(seconds: 3), removeEntry);
+    if (duration != null) Future.delayed(duration, removeEntry);
+    return removeEntry;
   }
 
   static void exitToast() {

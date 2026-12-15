@@ -129,6 +129,7 @@ Slice definition of done:
 6. `flutter analyze` clean for `lib/`, all tests green, release build on Android.
 
 ## 6. Gotchas
+- Main buttons are 40 dp high (`AppSizes.buttonHeight`), by user request on 2026-12-15. The PNGs and the handoff show 52: keep 40 on every page.
 - API field/route names that are misspelled stay as they are (clients depend on them).
 - `AppController` stores `userId` and password in SharedPreferences for auto-login. Keep the behaviour while migrating; never log them. Moving to secure storage is a separate task for the user to approve.
 - `widget_test.dart` is the template test; replace or delete it in Phase 2 if it fails.
@@ -140,6 +141,6 @@ Slice definition of done:
 |---|---|---|
 | Phase 1 Foundation | Done | tasks/2026-12-14-redesign-phase1-foundation.md |
 | Phase 2 Scaffolding | Done | tasks/2026-12-14-phase2-scaffolding.md |
-| **UI phase** | In progress: Auth 1 to 12 done, **next: Add Details** | `SCREENS.md` (per-state ticks), task docs: tasks/2026-12-15-slice1a-splash-onboarding.md, tasks/2026-12-15-login.md, tasks/2026-12-15-otp.md |
+| **UI phase** | In progress: Auth and Home done, **next: Search** | `SCREENS.md` (per-state ticks), task docs: tasks/2026-12-15-slice1a-splash-onboarding.md, tasks/2026-12-15-login.md, tasks/2026-12-15-otp.md, tasks/2026-12-15-add-details.md, tasks/2026-12-15-home.md, tasks/2026-12-15-select-address.md |
 | Phases 4 and 5 (router, Bloc) | Later, only when the user asks. Splash, config and onboarding are already off GetX | |
 | Phase 6 Cleanup | Later | |

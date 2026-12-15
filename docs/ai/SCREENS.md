@@ -30,20 +30,20 @@ PNG path: `docs/ai/mockups/<file>`. Tick a state only when it is in the app and 
 - [x] `01-Auth-12-A6-4-OTP-referral-error.png`
 
 **Page:** `lib/features/addDetails/view/addDetails.view.dart`
-- [ ] `01-Auth-13-A6-5-Add-Details.png`
+- [x] `01-Auth-13-A6-5-Add-Details.png`
 
 ## 2. Home
 
 **Page:** `lib/features/home/view/home_view.dart`
-- [ ] `02-Home-01-A6-6-Home-loaded-full-scroll.png`
-- [ ] `02-Home-02-A6-6-Home-first-visit-tooltip.png`
-- [ ] `02-Home-03-A6-6-Home-first-load.png`
-- [ ] `02-Home-04-A6-6-Home-layout-failed.png`
-- [ ] `02-Home-05-A6-6-Home-offline-refreshing-Quick-Order.png`
-- [ ] `02-Home-07-A6-6-Guest-gated-action.png`
+- [x] `02-Home-01-A6-6-Home-loaded-full-scroll.png`
+- [x] `02-Home-02-A6-6-Home-first-visit-tooltip.png`
+- [x] `02-Home-03-A6-6-Home-first-load.png`
+- [x] `02-Home-04-A6-6-Home-layout-failed.png`
+- [x] `02-Home-05-A6-6-Home-offline-refreshing-Quick-Order.png`
+- [x] `02-Home-07-A6-6-Guest-gated-action.png`
 
 **Page:** `lib/core/widgets/address/bottomSheet/address_bottom_sheet.dart`
-- [ ] `02-Home-06-A5-Select-Address-sheet.png`
+- [x] `02-Home-06-A5-Select-Address-sheet.png`
 
 ## 3. Search
 

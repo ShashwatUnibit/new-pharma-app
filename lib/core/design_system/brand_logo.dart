@@ -35,7 +35,12 @@ class BrandLogo extends StatelessWidget {
           Text.rich(
             TextSpan(
               text: 'Clarivance ',
-              children: [TextSpan(text: 'One', style: TextStyle(color: colors.primary))],
+              children: [
+                TextSpan(
+                  text: 'One',
+                  style: TextStyle(color: colors.primary),
+                ),
+              ],
             ),
             // A logo, not text: it keeps its size at larger font settings.
             textScaler: TextScaler.noScaling,

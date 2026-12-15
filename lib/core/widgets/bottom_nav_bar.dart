@@ -1,11 +1,11 @@
 import 'package:drHeals/services/app_service.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get_core/src/get_main.dart';
-import 'package:get/get_instance/src/extension_instance.dart';
+import 'package:get/get.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 import '../routes/app_router.dart';
 import '../routes/app_router_name.dart';
-import '../utils/asset.util.dart';
+import '../theme/app_tokens.dart';
 import '../utils/theme.util.dart';
 
 class BottomNavBarComponent extends StatelessWidget {
@@ -16,66 +16,87 @@ class BottomNavBarComponent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Container(
-        width: double.infinity,
-        height: 60,
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        margin: const EdgeInsets.only(top: 0),
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          border: Border(top: BorderSide(color: context.colors.outline.withValues(alpha: .5))),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            buildNavItem(context, AssetUtil.homeIcon(), "Home", 0, () => appRouter.goNamed(AppRoutes.home)),
-            buildNavItem(context, AssetUtil.myOrderIcon(), "Orders", 1, () {
-              if (appController.isGuest) {
-                appRouter.pushNamed(AppRoutes.login);
-                return;
-              }
-              appRouter.goNamed(AppRoutes.myOrders);
-            }),
-            buildNavItem(context, AssetUtil.wishIcon(), "Wishlist", 2, () {
-              if (appController.isGuest) {
-                appRouter.pushNamed(AppRoutes.login);
-                return;
-              }
-              appRouter.goNamed(AppRoutes.wishList, extra: {"fromProfile": false});
-            }),
-            buildNavItem(context, AssetUtil.profileIcon(), "Profile", 3, () {
-              if (appController.isGuest) {
-                appRouter.pushNamed(AppRoutes.login);
-                return;
-              }
-              appRouter.goNamed(AppRoutes.profileMenu);
-            }),
-          ],
+    final colors = context.appColors;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 9, 4, 13),
+          child: Row(
+            children: [
+              buildNavItem(context, Symbols.home_rounded, "Home", 0, () => appRouter.goNamed(AppRoutes.home)),
+              buildNavItem(context, Symbols.receipt_long_rounded, "Orders", 1, () {
+                if (appController.isGuest) {
+                  appRouter.pushNamed(AppRoutes.login);
+                  return;
+                }
+                appRouter.goNamed(AppRoutes.myOrders);
+              }),
+              buildNavItem(context, Symbols.favorite_rounded, "Wishlist", 2, () {
+                if (appController.isGuest) {
+                  appRouter.pushNamed(AppRoutes.login);
+                  return;
+                }
+                appRouter.goNamed(AppRoutes.wishList, extra: {"fromProfile": false});
+              }),
+              buildNavItem(context, Symbols.person_rounded, "Profile", 3, () {
+                if (appController.isGuest) {
+                  appRouter.pushNamed(AppRoutes.login);
+                  return;
+                }
+                appRouter.goNamed(AppRoutes.profileMenu);
+              }),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  MaterialButton buildNavItem(BuildContext context, String icon, String text, int index, Function()? onTap) {
-    return MaterialButton(
-      onPressed: onTap,
-      minWidth: 0,
-      padding: EdgeInsets.symmetric(horizontal: 25),
-      visualDensity: VisualDensity.compact,
-      highlightColor: Colors.transparent,
-      // splashColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(100))),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset(icon, height: 20, width: 20, color: activeIndex == index ? context.theme.colorScheme.primary : context.theme.colorScheme.onSurfaceVariant),
-          SizedBox(height: 5),
-          Text(
-            text,
-            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: activeIndex == index ? context.theme.colorScheme.primary : context.theme.colorScheme.onSurfaceVariant),
+  Widget buildNavItem(BuildContext context, IconData icon, String text, int index, VoidCallback onTap) {
+    final colors = context.appColors;
+    final selected = activeIndex == index;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 3,
+            children: [
+              Container(
+                width: 56,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: selected ? colors.primaryContainer : null,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: Icon(
+                  icon,
+                  size: AppSizes.iconL,
+                  fill: selected ? 1 : 0,
+                  color: selected ? colors.onPrimaryContainer : colors.onSurfaceVariant,
+                ),
+              ),
+              Text(
+                text,
+                maxLines: 1,
+                style: context.textStyles.labelMedium?.copyWith(
+                  letterSpacing: 0,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color: selected ? colors.onSurface : colors.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

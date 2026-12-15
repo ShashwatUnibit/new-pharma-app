@@ -213,7 +213,7 @@ class PendingOrdersPage extends StatelessWidget {
                   SizedBox(height: 10),
                   Container(
                     width: double.infinity,
-                    height: 45,
+                    height: 40,
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), color: context.colors.secondary.withValues(alpha: 0.1)),
                     child: TextButton(
                       onPressed: () => controller.onTabChanged(0),
@@ -1084,7 +1084,7 @@ class PendingOrdersPage extends StatelessWidget {
           const SizedBox(width: 20),
           Expanded(
             child: Container(
-              height: 45,
+              height: 40,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 gradient: LinearGradient(colors: [context.colors.secondary, context.colors.secondaryFixed]),
