@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'package:drHeals/services/notification.service.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:logger/logger.dart';
 import 'package:drHeals/core/api/call.api.dart';
 import 'package:drHeals/core/api/url.api.dart';
 import 'package:drHeals/core/const/data.const.dart';
+import 'package:drHeals/core/di/injector.dart';
 import 'package:drHeals/core/helper/sharedPreferences.helper.dart';
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/routes/app_router_name.dart';
@@ -13,6 +13,8 @@ import 'package:drHeals/data/models/appSetting.model.dart';
 import 'package:drHeals/data/models/response.model.dart';
 import 'package:drHeals/data/models/user.model.dart';
 import 'package:drHeals/data/state/app_state.dart';
+import 'package:drHeals/features/splash/presentation/view_model/app_config_cubit.dart';
+import 'package:drHeals/features/splash/presentation/view_model/app_config_state.dart';
 import 'package:drHeals/services/data_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:drHeals/core/utils/logger.util.dart';
@@ -33,6 +35,7 @@ class AppController extends GetxController {
 
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
   StreamSubscription? _socketSubscription;
+  StreamSubscription<AppConfigState>? _configSubscription;
   bool _isOffline = false;
   bool _noInternetEmitted = false;
 
@@ -40,7 +43,9 @@ class AppController extends GetxController {
   void onInit() {
     super.onInit();
     checkConnectivity();
-    getAppConfig();
+    final configCubit = sl<AppConfigCubit>();
+    _configSubscription = configCubit.stream.listen(_onConfigChanged);
+    configCubit.load();
     _socketSubscription = Get.find<SocketService>().stream.listen((event) {
       final eventName = event['event'];
       if (eventName == KeyUtil.refreshAddressList ||
@@ -56,31 +61,27 @@ class AppController extends GetxController {
   void onClose() {
     _connectivitySub?.cancel();
     _socketSubscription?.cancel();
+    _configSubscription?.cancel();
     super.onClose();
   }
 
-  Future<void> getAppConfig() async {
-    final resp = await ApiCall.get(UrlApi.appConfig);
-    LoggerUtil.instance.i('App Config Response: $resp');
-    LoggerUtil.instance.i(UrlApi.appConfig);
-    final AppSettingModel appSetting = AppSettingModel.fromJson(resp);
-    if (appSetting.status == "success") {
-      appConfig = appSetting.data?.config ?? Config();
-      state = state.copyWith(appConfig: appConfig);
-
-      if (appConfig.maintenanceMode ?? false) {
-        // _redirect(AppRoutes.maintenance, {'message': appConfig.maintenanceMessage ?? 'The app is under maintenance.'});
-      } else if (appConfig.forceUpdate ?? false) {
-        // _redirect(AppRoutes.forceUpdate, {
-        //   'playStoreUrl': appConfig.playStoreUrl ?? '',
-        //   'apkDownloadUrl': appConfig.apkDownloadUrl ?? ''
-        // });
-      } else {
+  /// Mirrors [AppConfigCubit] into the GetX state and leaves the splash once the config allows it.
+  void _onConfigChanged(AppConfigState configState) {
+    final config = configState.config;
+    if (config != null) {
+      appConfig = config;
+      state = state.copyWith(appConfig: config);
+    }
+    switch (configState.status) {
+      case AppConfigStatus.ready:
         initializeApp();
-      }
-      return;
-    } else {
-      SystemNavigator.pop();
+      case AppConfigStatus.maintenance:
+        _redirect(AppRoutes.maintenance);
+      case AppConfigStatus.forceUpdate:
+        _redirect(AppRoutes.forceUpdate);
+      case AppConfigStatus.loading:
+      case AppConfigStatus.failure:
+        break;
     }
   }
 

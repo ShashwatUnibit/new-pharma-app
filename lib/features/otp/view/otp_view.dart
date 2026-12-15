@@ -1,217 +1,240 @@
+import 'package:drHeals/core/design_system/app_button.dart';
+import 'package:drHeals/core/design_system/app_text_field.dart';
+import 'package:drHeals/core/design_system/field_error.dart';
+import 'package:drHeals/core/helper/pin.helper.dart';
 import 'package:drHeals/core/helper/snackbar_helper.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
+import 'package:drHeals/core/utils/theme.util.dart';
+import 'package:drHeals/features/login/widgets/mobile_number_formatter.dart';
+import 'package:drHeals/features/login/widgets/or_divider.dart';
+import 'package:drHeals/features/login/widgets/terms_footer.dart';
+import 'package:drHeals/features/otp/controller/otp_controller.dart';
+import 'package:drHeals/features/otp/widgets/resend_row.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
-import 'package:drHeals/core/helper/pin.helper.dart';
-import 'package:drHeals/core/utils/asset.util.dart';
-import 'package:drHeals/core/utils/theme.util.dart';
-import 'package:drHeals/core/widgets/main_button.dart';
-import 'package:flutter/material.dart';
-import 'package:drHeals/features/otp/controller/otp_controller.dart';
-import '../../../core/routes/app_router.dart';
-import '../../../core/routes/app_router_name.dart';
-import '../../../core/widgets/custom_text_field.dart';
-import '../../../services/app_service.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
-class OTPView extends StatelessWidget {
-  OTPView({super.key, required this.mobile, required this.otpId, required this.contextProcess});
+class OTPView extends StatefulWidget {
+  const OTPView({super.key, required this.mobile, required this.otpId, required this.contextProcess});
 
   final String mobile;
   final String otpId;
   final String contextProcess;
+
+  @override
+  State<OTPView> createState() => _OTPViewState();
+}
+
+class _OTPViewState extends State<OTPView> {
   final OTPController otpController = Get.put(OTPController());
+  DateTime? _lastBackPressed;
+  bool _showReferral = false;
+
+  String get _displayNumber => '+91 ${MobileNumberFormatter.group(widget.mobile)}';
+
+  @override
+  void initState() {
+    super.initState();
+    otpController.init(widget.mobile, widget.otpId);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _showSentToast());
+  }
+
+  void _showSentToast() {
+    if (mounted) SnackBarHelper.otpSent('OTP sent to $_displayNumber');
+  }
+
+  Future<void> _resend() async {
+    if (await otpController.resendOTP()) _showSentToast();
+  }
+
+  void _changeNumber() {
+    otpController.pinController.clear();
+    otpController.errorMessage.value = '';
+    context.pop();
+  }
+
+  void _onSystemBack() {
+    final now = DateTime.now();
+    final last = _lastBackPressed;
+    if (last == null || now.difference(last) > const Duration(seconds: 2)) {
+      _lastBackPressed = now;
+      SnackBarHelper.exitToast();
+    } else {
+      SystemNavigator.pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    otpController.init(mobile, otpId);
-    DateTime? lastBackPressed;
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        final now = DateTime.now();
-        if (lastBackPressed == null || now.difference(lastBackPressed!) > const Duration(seconds: 2)) {
-          lastBackPressed = now;
-          SnackBarHelper.exitToast();
-          return;
-        } else {
-          SystemNavigator.pop();
-        }
-        return;
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onSystemBack();
       },
-      child: SafeArea(
-        top: false,
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: context.plainSystemBars,
         child: Scaffold(
-          backgroundColor: context.colors.surface,
+          backgroundColor: context.appColors.surface,
           body: SafeArea(
-            child: DecoratedBox(
-              decoration: const BoxDecoration(
-                gradient: LinearGradient(colors: [Color(0xFFF0FDFA), Color(0xFFECFEFF)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-              ),
-              child: ListView(
-                children: [
-                  SizedBox(height: MediaQuery.of(context).size.height * 0.05),
-                  Align(alignment: Alignment.center, child: Image.asset(AssetUtil.logo(), width: 150)),
-                  const SizedBox(height: 15),
-                  Text(
-                    "Welcome Back",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: context.colors.onSurface),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    "Login to continue",
-                    textAlign: TextAlign.center,
-                    style: context.textStyles.titleMedium?.copyWith(color: context.colors.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 15),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    margin: EdgeInsets.symmetric(horizontal: 15),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      color: context.colors.primaryContainer,
-                      boxShadow: [BoxShadow(color: context.colors.shadow, blurRadius: 50, offset: const Offset(0, 15))],
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          "Enter the 6-digit OTP sent to",
-                          textAlign: TextAlign.center,
-                          style: context.textStyles.titleMedium?.copyWith(fontSize: 14, color: context.colors.onSurfaceVariant),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          mobile,
-                          style: context.textStyles.titleMedium?.copyWith(color: context.colors.primary, fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 10),
-                        if (contextProcess == "signup") ...[
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: Text(
-                              "Enter Referral Code",
-                              style: context.textStyles.titleMedium?.copyWith(fontSize: 14, color: context.colors.onInverseSurface, fontWeight: FontWeight.w600),
+            child: CustomScrollView(
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(left: AppSpacing.s1, top: AppSpacing.s3),
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
+                            onPressed: _changeNumber,
+                            tooltip: 'Back',
+                            constraints: const BoxConstraints.tightFor(
+                              width: AppSizes.touchMin,
+                              height: AppSizes.touchMin,
                             ),
+                            icon: const Icon(Symbols.arrow_back_rounded),
                           ),
-                          const SizedBox(height: 5),
-                          CustomTextField(controller: otpController.referralCodeController, keyboardType: TextInputType.text, hintText: "Referral Code (Optional)", padding: 4),
-                          const SizedBox(height: 15),
-                        ],
-                        PinHelper(
-                          controller: otpController.pinController,
-                          fillColor: context.colors.surface,
-                          fieldWidth: 45,
-                          onComplete: () => otpController.verifyOTP(),
-                          onChanged: (value) => otpController.onChanged(value),
                         ),
-                        const SizedBox(height: 5),
-                        Obx(
-                          () => otpController.errorMessage.value.isNotEmpty
-                              ? Padding(
-                                  padding: EdgeInsets.only(bottom: 5),
-                                  child: Text(
-                                    otpController.errorMessage.value,
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: context.colors.error),
-                                  ),
-                                )
-                              : SizedBox.shrink(),
-                        ),
-                        Obx(() {
-                          return MainButton(
-                            text: 'Verify And Continue',
-                            onPressed: () => otpController.verifyOTP(),
-                            isLoading: otpController.isLoading.value,
-                            isDisabled: !otpController.canVerify.value,
-                          );
-                        }),
-
-                        const SizedBox(height: 10),
-
-                        Obx(() {
-                          return GestureDetector(
-                            onTap: (otpController.isLoading.value || otpController.otpResendCount.value > 0) ? null : () => otpController.resendOTP(),
-                            child: Text(
-                              key: ValueKey(otpController.otpResendCount.value),
-                              otpController.otpResendCount.value > 0 ? "Resend OTP in ${otpController.otpResendCount.value}s" : "Resend OTP",
-                              style: context.textStyles.titleSmall?.copyWith(
-                                fontSize: 14,
-                                color: (otpController.isLoading.value || otpController.otpResendCount.value > 0) ? context.colors.onSurfaceVariant : context.colors.primary,
-                              ),
-                            ),
-                          );
-                        }),
-
-                        const SizedBox(height: 10),
-                        GestureDetector(
-                          onTap: () {
-                            otpController.pinController.clear();
-                            otpController.errorMessage.value = '';
-                            context.pop();
-                          },
-                          child: Text("Change Mobile Number", style: context.textStyles.titleSmall?.copyWith(fontSize: 14, fontWeight: FontWeight.w800)),
-                        ),
-
-                        const SizedBox(height: 10),
-                        Row(
-                          children: [
-                            Expanded(child: Divider(color: context.colors.outlineVariant)),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                              child: Text("OR", style: context.textStyles.titleSmall?.copyWith(color: context.colors.onSurfaceVariant)),
-                            ),
-                            Expanded(child: Divider(color: context.colors.outlineVariant)),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Obx(() {
-                          return MainButton(
-                            text: 'Continue as Guest',
-                            onPressed: () => otpController.guestLogin(),
-                            isLoading: otpController.isGuestLoading.value,
-                            borderColor: context.colors.outlineVariant,
-                            buttonColor: context.colors.primaryContainer,
-                            onButtonColor: context.colors.onInverseSurface,
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  Obx(() {
-                    final appConfig = Get.find<AppController>().state.appConfig;
-                    return RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        text: "By continuing, you agree to our ",
-                        style: context.textStyles.titleSmall,
-                        children: [
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: GestureDetector(
-                              onTap: () => appRouter.pushNamed(AppRoutes.termsAndConditions, extra: {"termsAndConditions": appConfig.termsAndConditions ?? ""}),
-                              child: Text("Terms and Conditions", style: context.textStyles.titleSmall?.copyWith(color: context.colors.primary)),
-                            ),
-                          ),
-                          TextSpan(text: " and ", style: context.textStyles.titleSmall),
-                          WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: GestureDetector(
-                              onTap: () => appRouter.pushNamed(AppRoutes.privacyPolicy, extra: {"privacyPolicy": appConfig.privacyPolicy ?? ""}),
-                              child: Text("Privacy Policy", style: context.textStyles.titleSmall?.copyWith(color: context.colors.primary)),
-                            ),
-                          ),
-                        ],
                       ),
-                    );
-                  }),
-                  const SizedBox(height: 15),
-                ],
-              ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.s4, 15, AppSpacing.s4, AppSpacing.s6),
+                        child: _buildForm(context),
+                      ),
+                      const Spacer(),
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(AppSpacing.s4, 0, AppSpacing.s4, AppSpacing.s5),
+                        child: TermsFooter(),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildForm(BuildContext context) {
+    final colors = context.appColors;
+    final textStyles = context.textStyles;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Welcome Back', style: textStyles.displaySmall),
+        Text(
+          'Login to continue',
+          style: textStyles.bodyLarge?.copyWith(fontSize: 15, height: 22 / 15, color: colors.onSurfaceVariant),
+        ),
+        const SizedBox(height: 17),
+        Text.rich(
+          TextSpan(
+            text: 'Enter the 6-digit OTP sent to ',
+            children: [
+              TextSpan(
+                // No-break spaces keep the number on one line.
+                text: _displayNumber.replaceAll(' ', '\u00A0'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          style: textStyles.bodyMedium,
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Semantics(
+            button: true,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _changeNumber,
+              child: Padding(
+                // Inside the detector, so the gap below the link is tappable too.
+                padding: const EdgeInsets.only(bottom: AppSpacing.s4),
+                child: Text('Change Mobile Number', style: textStyles.titleSmall?.copyWith(color: colors.primary)),
+              ),
+            ),
+          ),
+        ),
+        Obx(() {
+          final error = otpController.errorMessage.value;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSpacing.s4,
+            children: [
+              PinHelper(
+                controller: otpController.pinController,
+                hasError: error.isNotEmpty,
+                onComplete: otpController.verifyOTP,
+                onChanged: otpController.onChanged,
+              ),
+              if (error.isNotEmpty) FieldError(error),
+            ],
+          );
+        }),
+        const SizedBox(height: AppSpacing.s4),
+        Obx(
+          () => ResendRow(
+            secondsLeft: otpController.otpResendCount.value,
+            sending: otpController.isResending.value,
+            onResend: otpController.isLoading.value ? null : _resend,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.s4),
+        if (widget.contextProcess == 'signup') ...[
+          if (_showReferral)
+            AppTextField(
+              label: 'Referral Code (Optional)',
+              controller: otpController.referralCodeController,
+              hintText: 'e.g. ANANYA50',
+              prefixIcon: Symbols.redeem_rounded,
+            )
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => setState(() => _showReferral = true),
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: AppSpacing.s2,
+                  children: [
+                    Icon(Symbols.add_rounded, size: AppSizes.iconM),
+                    Text('Enter Referral Code'),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: AppSpacing.s4),
+        ],
+        Obx(
+          () => AppButton(
+            label: 'Verify And Continue',
+            loadingLabel: 'Verifying…',
+            loading: otpController.isLoading.value,
+            onPressed: otpController.verifyOTP,
+          ),
+        ),
+        const Padding(
+          padding: EdgeInsets.symmetric(vertical: AppSpacing.s4),
+          child: OrDivider(),
+        ),
+        Obx(
+          () => AppButton.outlined(
+            label: 'Continue as Guest',
+            loadingLabel: 'Continuing…',
+            loading: otpController.isGuestLoading.value,
+            onPressed: otpController.guestLogin,
+          ),
+        ),
+      ],
     );
   }
 }

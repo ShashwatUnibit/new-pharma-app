@@ -52,5 +52,5 @@ abstract final class AppTypography {
   ).copyWith(fontFeatures: _tabular, decoration: TextDecoration.lineThrough);
 
   /// Button label (Button component: 15/20 w600).
-  static final TextStyle button = _style(15, 20, FontWeight.w600);
+  static final TextStyle button = _style(15, 20, FontWeight.w600, 0.1);
 }

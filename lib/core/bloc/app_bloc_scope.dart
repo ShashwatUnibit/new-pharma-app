@@ -1,3 +1,5 @@
+import 'package:drHeals/core/di/injector.dart';
+import 'package:drHeals/features/splash/presentation/view_model/app_config_cubit.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,7 +10,7 @@ class AppBlocScope extends StatelessWidget {
 
   final Widget child;
 
-  static List<BlocProvider> _providers() => [];
+  static List<BlocProvider> _providers() => [BlocProvider<AppConfigCubit>.value(value: sl<AppConfigCubit>())];
 
   @override
   Widget build(BuildContext context) {

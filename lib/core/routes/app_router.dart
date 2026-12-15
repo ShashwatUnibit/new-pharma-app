@@ -4,7 +4,7 @@ import 'package:drHeals/features/all_reviews/view/all_review_view.dart';
 import 'package:drHeals/features/customer_text_reviews/view/customer_text_review_view.dart';
 import 'package:drHeals/features/customer_video_reviews/view/customer_video_review_view.dart';
 import 'package:drHeals/features/login/view/login_view.dart';
-import 'package:drHeals/features/onboarding/view/onboarding_view.dart';
+import 'package:drHeals/features/onboarding/presentation/view/onboarding_screen.dart';
 import 'package:drHeals/features/otp/view/otp_view.dart';
 import 'package:drHeals/features/profile_section/add_review/view/add_review_view.dart';
 import 'package:drHeals/features/profile_section/help_and_support/view/help_and_support_view.dart';
@@ -14,7 +14,9 @@ import 'package:drHeals/features/profile_section/profile_menu/view/profile_menu_
 import 'package:drHeals/features/profile_section/referAndEarn/view/referAndEarn.view.dart';
 import 'package:drHeals/features/profile_section/wallet/view/wallet_view.dart';
 import 'package:drHeals/features/search/view/search_view.dart';
-import 'package:drHeals/features/splash/splash_view.dart';
+import 'package:drHeals/features/splash/presentation/view/force_update_screen.dart';
+import 'package:drHeals/features/splash/presentation/view/maintenance_screen.dart';
+import 'package:drHeals/features/splash/presentation/view/splash_screen.dart';
 import 'package:drHeals/features/store_section/browse/view/browse_view.dart';
 import 'package:drHeals/features/store_section/cart/view/cart_view.dart';
 import 'package:drHeals/features/categories/view/category.view.dart';
@@ -46,8 +48,10 @@ final GoRouter appRouter = GoRouter(
   initialLocation: '/splash',
   debugLogDiagnostics: true,
   routes: [
-    GoRoute(name: AppRoutes.splash, path: '/${AppRoutes.splash}', builder: (context, state) => const SplashView()),
-    GoRoute(name: AppRoutes.onBoarding, path: '/${AppRoutes.onBoarding}', builder: (context, state) => const OnBoardingView()),
+    GoRoute(name: AppRoutes.splash, path: '/${AppRoutes.splash}', builder: (context, state) => const SplashScreen()),
+    GoRoute(name: AppRoutes.maintenance, path: '/${AppRoutes.maintenance}', builder: (context, state) => const MaintenanceScreen()),
+    GoRoute(name: AppRoutes.forceUpdate, path: '/${AppRoutes.forceUpdate}', builder: (context, state) => const ForceUpdateScreen()),
+    GoRoute(name: AppRoutes.onBoarding, path: '/${AppRoutes.onBoarding}', builder: (context, state) => const OnboardingScreen()),
     GoRoute(name: AppRoutes.login, path: '/${AppRoutes.login}', builder: (context, state) => const LoginView()),
     GoRoute(
       name: AppRoutes.otp,

@@ -2,7 +2,7 @@
 
 Everything you need to implement the redesign is in this repo. You don't need claude.ai links.
 
-**Work order, architecture (Bloc + MVVM + go_router) and progress tracker: `docs/ai/IMPLEMENTATION_PLAN.md`. Read it first and follow its session protocol.**
+**The job now: make every present page match its mockup PNGs exactly, one PNG per state. Rules and protocol: `docs/ai/IMPLEMENTATION_PLAN.md` (read first). Checklist of every state and its page file: `docs/ai/SCREENS.md`.**
 
 | What | Where |
 |---|---|
@@ -15,7 +15,7 @@ Everything you need to implement the redesign is in this repo. You don't need cl
 | Fonts to bundle | `assets/fonts/Lexend-Regular.ttf`, `-Medium`, `-SemiBold`, `-Bold` (includes ₹), `OFL-Lexend.txt` |
 
 Rules:
-- Screens after Login/OTP must match the mockups' layout 1:1 (reference layouts). Colours come **only** from `tokens.json` (the Lagoon palette).
+- Every screen must match its mockups 1:1, in every state. Colours come **only** from `tokens.json` (the Lagoon palette).
 - Icons: Material Symbols **Rounded** (package `material_symbols_icons`, use `Symbols.*_rounded`).
 - `bundle.css` / `preview.html` are web reference only: read their numbers (px = dp); don't port HTML.
 - Before building each screen, open its PNGs in `docs/ai/mockups/` and the matching section of `DESIGN_HANDOFF.md` §8.5.

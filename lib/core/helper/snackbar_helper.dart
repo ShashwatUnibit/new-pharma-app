@@ -1,7 +1,9 @@
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/utils/logger.util.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 class SnackBarHelper {
   static OverlayEntry? _currentEntry;
@@ -60,6 +62,64 @@ class SnackBarHelper {
       durationSec: 3,
       onTap: onClick,
     );
+  }
+
+  /// Green bar of the OTP page. Sits above the page footer, or above the keyboard when it is open.
+  static void otpSent(String message) {
+    final overlay = navigatorKey.currentState?.overlay;
+    if (overlay == null) {
+      LoggerUtil.instance.logError('Overlay is null, cannot show snackbar');
+      return;
+    }
+    _removeCurrentEntry?.call();
+
+    late final OverlayEntry entry;
+    void removeEntry() {
+      if (_currentEntry != entry) return;
+      entry.remove();
+      _currentEntry = null;
+      _removeCurrentEntry = null;
+    }
+
+    entry = OverlayEntry(
+      builder: (context) {
+        final colors = context.appColors;
+        final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+        return Positioned(
+          left: AppSpacing.s4,
+          right: AppSpacing.s4,
+          bottom: keyboard > 0 ? keyboard + AppSpacing.s3 : MediaQuery.paddingOf(context).bottom + 64,
+          child: Semantics(
+            liveRegion: true,
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                constraints: const BoxConstraints(minHeight: 44),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: colors.success,
+                  borderRadius: BorderRadius.circular(8),
+                  boxShadow: context.appShadows.s2,
+                ),
+                child: Row(
+                  spacing: 10,
+                  children: [
+                    Icon(Symbols.check_circle_rounded, size: AppSizes.iconL, fill: 1, color: colors.onSuccess),
+                    Expanded(
+                      child: Text(message, style: context.textStyles.bodyMedium?.copyWith(color: colors.onSuccess)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+    _currentEntry = entry;
+    _removeCurrentEntry = removeEntry;
+    overlay.insert(entry);
+    Future.delayed(const Duration(seconds: 3), removeEntry);
   }
 
   static void exitToast() {

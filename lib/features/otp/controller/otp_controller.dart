@@ -17,19 +17,15 @@ class OTPController extends GetxController {
   final TextEditingController pinController = TextEditingController();
   final TextEditingController referralCodeController = TextEditingController();
 
-  OTPController() {
-    _startOTPTimer();
-  }
-
   Timer? _otpTimer;
   String otpId = "";
   String phoneNumber = "";
 
   final RxBool isLoading = false.obs;
+  final RxBool isResending = false.obs;
   final RxBool isGuestLoading = false.obs;
   final RxString errorMessage = ''.obs;
   final RxInt otpResendCount = 0.obs;
-  final RxBool canVerify = false.obs;
 
   @override
   void onClose() {
@@ -38,26 +34,25 @@ class OTPController extends GetxController {
     super.onClose();
   }
 
+  /// Called once each time the page opens. The controller outlives the page, so this also
+  /// clears what an earlier number left behind.
   void init(String phoneNumber, String otpId) {
-    if (this.otpId.isNotEmpty) return;
     this.phoneNumber = phoneNumber;
     this.otpId = otpId;
+    pinController.clear();
+    referralCodeController.clear();
+    errorMessage.value = '';
+    _startOTPTimer();
   }
 
-  void onChanged(value) {
-    if (value.length == 5) {
-      errorMessage.value = "";
-    }
-    if (value.length == 6) {
-      canVerify.value = true;
-    } else {
-      canVerify.value = false;
-    }
+  void onChanged(String value) {
+    // Six digits submit by themselves; their result must stay visible.
+    if (value.isNotEmpty && value.length < 6) errorMessage.value = '';
   }
 
   // Verify OTP and login
   Future<void> verifyOTP() async {
-    if (isGuestLoading.value) return;
+    if (isLoading.value || isResending.value || isGuestLoading.value) return;
     final otp = pinController.text.trim();
     if (otp.isEmpty) {
       errorMessage.value = 'Please enter OTP';
@@ -91,40 +86,37 @@ class OTPController extends GetxController {
         pinController.clear();
       } else {
         isLoading.value = false;
-        errorMessage.value = loginModel.message ?? 'Failed to verify OTP';
+        errorMessage.value = loginModel.message ?? 'Failed to verify OTP. Please check the code.';
       }
     } catch (e) {
       isLoading.value = false;
-      errorMessage.value = 'Invalid OTP: ${e.toString()}';
+      errorMessage.value = 'Failed to verify OTP. Please try again.';
     }
   }
 
-  // Resend OTP
-  Future<void> resendOTP() async {
+  /// Returns true when a new OTP was sent.
+  Future<bool> resendOTP() async {
+    if (isLoading.value || isResending.value || isGuestLoading.value) return false;
     pinController.clear();
     Map<String, dynamic> postData = {"mobile": phoneNumber};
-    isLoading.value = true;
+    isResending.value = true;
     errorMessage.value = '';
-
 
     try {
       final resp = await ApiCall.post(UrlApi.sendOTP, postData);
       ResponseModel responseModel = ResponseModel.fromJson(resp);
       if (responseModel.status == ApiStatus.success.name) {
-        isLoading.value = false;
-        errorMessage.value = '';
         otpId = responseModel.data["otpId"] ?? "";
         _startOTPTimer();
-      } else {
-        isLoading.value = false;
-        errorMessage.value = responseModel.message ?? 'Failed to send OTP';
+        return true;
       }
+      errorMessage.value = responseModel.message ?? 'Failed to send OTP. Please try again.';
     } catch (e) {
-      // Handle error
-      LoggerUtil.instance.i("Send OTP Response");
-      isLoading.value = false;
-      errorMessage.value = 'Failed to send OTP: ${e.toString()}';
+      errorMessage.value = 'Failed to send OTP. Please try again.';
+    } finally {
+      isResending.value = false;
     }
+    return false;
   }
 
   void _startOTPTimer() {
@@ -144,7 +136,7 @@ class OTPController extends GetxController {
   }
 
   Future<void> guestLogin() async {
-    if (isLoading.value) return;
+    if (isLoading.value || isResending.value) return;
     Map<String, dynamic> data = {"type": "guest"};
 
     isGuestLoading.value = true;
@@ -160,11 +152,11 @@ class OTPController extends GetxController {
         isGuestLoading.value = false;
       } else {
         isGuestLoading.value = false;
-        errorMessage.value = loginModel.message ?? 'Failed to login as guest';
+        errorMessage.value = loginModel.message ?? 'Failed to login as guest. Please try again.';
       }
     } catch (e) {
       isGuestLoading.value = false;
-      errorMessage.value = 'Failed to login as guest: ${e.toString()}';
+      errorMessage.value = 'Failed to login as guest. Please try again.';
     }
   }
 

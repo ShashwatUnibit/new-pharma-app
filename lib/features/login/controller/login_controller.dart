@@ -38,8 +38,11 @@ class LoginController extends GetxController {
     super.onClose();
   }
 
+  /// The number without the display space.
+  String get phoneNumber => phoneController.text.replaceAll(RegExp(r'\D'), '');
+
   void onChange() {
-    if (phoneController.text.length >= 10) {
+    if (phoneNumber.length >= 10) {
       final isValid = formKey.currentState?.validate() ?? false;
       canSendOTP.value = isValid;
     }
@@ -51,7 +54,7 @@ class LoginController extends GetxController {
       return;
     }
 
-    final phoneNumber = phoneController.text.trim();
+    final phoneNumber = this.phoneNumber;
 
     Map<String, dynamic> postData = {"mobile": phoneNumber};
 
@@ -68,14 +71,15 @@ class LoginController extends GetxController {
         errorMessage.value = '';
         appRouter.pushNamed(AppRoutes.otp, extra: {"mobile": phoneNumber, "otpId": responseModel.data!.otpId ?? "", "context": responseModel.data!.context ?? ""});
         phoneController.clear();
+        canSendOTP.value = false;
       } else {
         isLoading.value = false;
-        errorMessage.value = responseModel.message ?? 'Failed to send OTP';
+        errorMessage.value = responseModel.message ?? 'Failed to send OTP. Please try again.';
       }
     } catch (e) {
       // Handle error
       isLoading.value = false;
-      errorMessage.value = 'Failed to send OTP: ${e.toString()}';
+      errorMessage.value = 'Failed to send OTP. Please try again.';
     }
   }
 
@@ -95,11 +99,11 @@ class LoginController extends GetxController {
         isGuestLoading.value = false;
       } else {
         isGuestLoading.value = false;
-        errorMessage.value = loginModel.message ?? 'Failed to login as guest';
+        errorMessage.value = loginModel.message ?? 'Failed to login as guest. Please try again.';
       }
     } catch (e) {
       isGuestLoading.value = false;
-      errorMessage.value = 'Failed to login as guest: ${e.toString()}';
+      errorMessage.value = 'Failed to login as guest. Please try again.';
     }
   }
 

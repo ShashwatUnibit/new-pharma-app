@@ -1,24 +1,27 @@
 # Clarivance One: implementation plan (redesign + GetX → Bloc/MVVM + go_router)
 
-> The plan every Claude session follows. Read this file first, then the section for your slice. Read nothing else up front.
-> Status of every step is in the **Tracker** at the bottom. Update it at the end of each session.
+> The plan every Claude session follows. Read this file first, then open `SCREENS.md` and take the first page with an unticked state. Read nothing else up front.
 
 ## 1. Goal
 
-1. Rebuild every screen to the approved redesign (`DESIGN_HANDOFF.md`, mockups in `docs/ai/mockups/`).
-2. Replace GetX (and the 2 Riverpod payment files) with **flutter_bloc** in an **MVVM** structure.
-3. Keep **go_router** as the only router, restructured (typed args, shell for bottom nav, auth redirect).
+1. **Now (UI):** make every present page look exactly like its mockups, in every state. This is the whole job until `SCREENS.md` is fully ticked.
+2. **Later (code structure):** move state from GetX/Riverpod to flutter_bloc and restructure go_router (phases 4 to 6). Don't start this unless the user asks.
 
-Behaviour, API calls, payloads and flows stay the same. Only UI, UI-only states (loading/empty/error/offline) and the state-management layer change.
+API calls, payloads, flows and business rules stay the same.
 
-## 2. Strategy: vertical slices, strangler pattern
+## 2. How the mockups work (user's rule)
 
-- GetX and Bloc **coexist** until the last slice. The app must build and run after every session.
-- Each **slice** = one flow (e.g. Cart). In one pass: move its state to Cubits, rebuild its UI to the mockups, wire its routes. A screen is never rewritten twice.
-- Global state moves first (Auth, Cart, Address, Config) into **app-scoped Cubits**. The old global GetX controllers become thin **adapters**: they subscribe to the Cubits and mirror values into their `Rx` fields, so screens that are not migrated yet keep working. Adapters are deleted in the cleanup phase.
-- `GetMaterialApp.router` stays until cleanup (unmigrated code still uses `Get.snackbar`/`Get.find`).
+- File name = `NN-Flow-NN-<handoff code>-<Screen>-<state>.png`. Files with the same screen name are **states of one page**, not separate pages. Example: `Login-empty`, `Login-sending` and `Login-errors` are three states of `login_view.dart`.
+- The PNG is the specification. Copy its layout, sizes, spacing, colours, icons and text exactly. Don't redesign, simplify, add or leave out anything.
+- Change the UI **inside the present page file** listed in `SCREENS.md`. Keep its route, class name, controller and API calls. Create a new page, sheet or dialog only where `SCREENS.md` says "New", and split widgets into the feature's `widgets/` folder only when the file gets hard to read.
+- The state in the file name says **when** it shows. Drive it from the page's existing controller (loading flag, error, empty list, guest, ...). If the controller lacks that state, add the smallest field for it.
+- When the user's message and a PNG differ, the user wins. When the PNG and `DESIGN_HANDOFF.md` differ, the PNG wins.
+- Sizes or styles the user edited by hand stay as they are, even if they differ from the PNG.
+- PNGs are 390 dp wide at 2x: divide pixels by 2. Sample values in them (names, prices, versions) are placeholders: show real data. Layouts must also work at 320 to 430 dp.
 
 ## 3. Architecture rules (MVVM with Bloc)
+
+**For phases 4 to 6 only.** During the UI work keep each page's present GetX controller. The **UI** bullet below applies from now on.
 
 | MVVM layer | What | Where |
 |---|---|---|
@@ -47,12 +50,12 @@ Rules:
 
 ## 4. Session protocol (every session)
 
-1. Read this file's tracker → pick the first slice not Done (one slice per session; split big slices into a/b).
-2. Read only: the slice's row below, its `DESIGN_HANDOFF.md` §8.5 section, its mockup PNGs, the component READMEs it uses, then the current code of that feature (`grep -n` first, read ranges).
-3. Before changing behaviour that the handoff marks as open (§8.8), ask the user.
-4. Build. Keep the app compiling; don't touch other features except adapters.
-5. Verify: `flutter analyze <changed paths>` clean, `flutter test`, and run the app on a device/emulator if available and compare with the mockups. If not run on a device → status "Done (unverified)".
-6. Update the tracker row, write `docs/ai/tasks/YYYY-MM-DD-<slice>.md` (≤ 30 lines). Commit only when the user asks.
+1. Open `SCREENS.md` → first page with an unticked state, or the page the user names. One page per session, all its states together.
+2. Open **every** PNG of that page. Then read only: its view and controller, and its section in `DESIGN_HANDOFF.md` §8.5 (behaviour, copy). Read a component's README only if a size is unclear in the PNG.
+3. List the states and what triggers each one in the present code. Ask the user only about a business rule or an open point in §8.8.
+4. Build all states in the present page. Reuse `lib/core/design_system/` and theme tokens. A component used by more than one page goes there the first time it is needed.
+5. Verify: render each state at 390x844 @2x in a temporary widget test, compare with its PNG, fix the differences, delete the temporary test. Then `flutter analyze <changed paths>`, `flutter test`, and look at it on a device if one is connected.
+6. Tick the states in `SCREENS.md` and write `docs/ai/tasks/YYYY-MM-DD-<page>.md` (30 lines at most). Say which states were not seen on a device. Commit only when the user asks.
 
 ## 5. Phases
 
@@ -68,7 +71,10 @@ Tokens (`app_colors/app_tokens/app_typography.dart`), light/dark `AppTheme`, Lex
 6. Root: `MultiBlocProvider` above `GetMaterialApp.router` (empty list until slices add Cubits).
 7. Test: a `Result` mapping test for `ApiClient` with a mocked Dio adapter.
 
+### UI phase (now): every page in `SCREENS.md`, in that order
+
 ### Phase 3: Shared design-system components (stateless, no GetX)
+Not a separate step: build each component when the first page needs it.
 Location `lib/core/design_system/`. Build from `docs/ai/design-system/components/<Name>/README.md` (px = dp; read `bundle.css` numbers only when the README is unclear). Each takes data + callbacks, no repositories.
 - Controls: Button (all variants), PillButton, IconButton (+badge), Chip, Badges, StatusBadge (status→token/icon/label table in §8.2), TextField, Underline field, OtpInput, SearchBar, QuantityStepper, SegmentedTabs, TabBar, ToggleRow, RadioCard, ListRow, Accordion, SectionHeader.
 - Surfaces: AppBar variants (standard, logo, reference bar), BottomNav, CartBar, Banner, OfferCard, QuickActionTile, CategoryPanel, Footer sheet.
@@ -77,7 +83,7 @@ Location `lib/core/design_system/`. Build from `docs/ai/design-system/components
 - Feature-specific composites (ProductCard, CartBox, CouponCard, AddressCard, OrderCard, PriceBlock, StatusTimeline, UploadTile, …) are built in their slice.
 - Optional: a debug-only gallery route `/dev/components` listing every component in light and dark.
 
-### Phase 4: Router restructure (done together with slices 1–2)
+### Phase 4: Router restructure (later, together with slices 1–2)
 - Keep `lib/core/routes/app_router.dart` and the names in `app_router_name.dart` (notifications may depend on them; `grep` before renaming any).
 - Replace `state.extra as Map<String, dynamic>` with typed arg classes; IDs go in path params (`/product/:id`, `/orders/:id`) so notification and deep links work.
 - `StatefulShellRoute.indexedStack` for bottom nav: Home, Orders, Wishlist, Profile (guest → Login, then back to that tab).
@@ -86,7 +92,9 @@ Location `lib/core/design_system/`. Build from `docs/ai/design-system/components
 - Notification landing per §8.5 A5 (order → Order Details, Rx → Upload Prescription Pending tab, payment pending → Order Details).
 - Migrated code never uses the global `appRouter`; unmigrated code keeps it until cleanup.
 
-### Phase 5: Feature slices (in this order)
+### Phase 5: Move state to Bloc, per slice (later, after the UI phase)
+
+The UI is already done by then; only the state layer changes.
 
 | # | Slice | Handoff | Mockups | Current code | App-scoped Cubits / notes |
 |---|---|---|---|---|---|
@@ -128,23 +136,10 @@ Slice definition of done:
 
 ## 7. Tracker
 
-| Step | Status | Task doc |
+| Step | Status | Where |
 |---|---|---|
 | Phase 1 Foundation | Done | tasks/2026-12-14-redesign-phase1-foundation.md |
-| Phase 2 Scaffolding | Done (unverified on device) | tasks/2026-12-14-phase2-scaffolding.md |
-| Phase 3 Components | Not started | |
-| Slice 1 Auth (+ Phase 4 redirect) | Not started | |
-| Slice 2 Shell + Home (+ Phase 4 shell) | Not started | |
-| Slice 3 Search | Not started | |
-| Slice 4 Browse | Not started | |
-| Slice 5 Product | Not started | |
-| Slice 6 Cart | Not started | |
-| Slice 7 Checkout + payments | Not started | |
-| Slice 8 Prescription | Not started | |
-| Slice 9 Orders + review | Not started | |
-| Slice 10 Profile | Not started | |
-| Slice 11 Wallet + Wishlist | Not started | |
-| Slice 12 Addresses | Not started | |
-| Slice 13 Support | Not started | |
-| Slice 14 Content | Not started | |
-| Phase 6 Cleanup | Not started | |
+| Phase 2 Scaffolding | Done | tasks/2026-12-14-phase2-scaffolding.md |
+| **UI phase** | In progress: Auth 1 to 12 done, **next: Add Details** | `SCREENS.md` (per-state ticks), task docs: tasks/2026-12-15-slice1a-splash-onboarding.md, tasks/2026-12-15-login.md, tasks/2026-12-15-otp.md |
+| Phases 4 and 5 (router, Bloc) | Later, only when the user asks. Splash, config and onboarding are already off GetX | |
+| Phase 6 Cleanup | Later | |
