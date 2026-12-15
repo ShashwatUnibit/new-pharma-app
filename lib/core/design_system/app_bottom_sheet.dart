@@ -6,17 +6,20 @@ import 'package:material_symbols_icons/symbols.dart';
 /// Content of a modal bottom sheet: grab handle, title with a close button, then [child].
 /// Open it with `showDragHandle: false`, because it draws its own handle.
 class AppBottomSheet extends StatelessWidget {
-  const AppBottomSheet({super.key, required this.title, required this.child});
+  const AppBottomSheet({super.key, required this.title, required this.child, this.fillHeight = true});
 
   final String title;
 
-  /// Fills the height left under the header.
   final Widget child;
+
+  /// Whether [child] fills the height left under the header. Otherwise the sheet wraps it.
+  final bool fillHeight;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     return Column(
+      mainAxisSize: fillHeight ? MainAxisSize.max : MainAxisSize.min,
       children: [
         const SizedBox(height: AppSpacing.s2),
         Container(
@@ -49,7 +52,7 @@ class AppBottomSheet extends StatelessWidget {
             ],
           ),
         ),
-        Expanded(child: child),
+        Flexible(fit: fillHeight ? FlexFit.tight : FlexFit.loose, child: child),
       ],
     );
   }

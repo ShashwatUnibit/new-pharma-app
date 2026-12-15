@@ -1,13 +1,24 @@
 import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
 import 'package:flutter/material.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
 /// "Upload prescription" card. [actionNeeded] adds the red badge for an approved prescription.
 class UploadRxCard extends StatelessWidget {
-  const UploadRxCard({super.key, required this.onTap, this.actionNeeded = false});
+  const UploadRxCard({super.key, required this.onTap, this.actionNeeded = false})
+    : subtitle = 'Get medicines fast!',
+      arrow = false;
+
+  /// Search page variant: an arrow instead of the "UPLOAD" pill.
+  const UploadRxCard.arrow({super.key, required this.onTap})
+    : subtitle = 'Place your order instantly!',
+      arrow = true,
+      actionNeeded = false;
 
   final VoidCallback onTap;
   final bool actionNeeded;
+  final String subtitle;
+  final bool arrow;
 
   @override
   Widget build(BuildContext context) {
@@ -43,29 +54,32 @@ class UploadRxCard extends StatelessWidget {
                           style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700, color: colors.primary),
                         ),
                         const SizedBox(height: 1),
-                        Text('Get medicines fast!', style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
+                        Text(subtitle, style: text.bodyMedium?.copyWith(color: colors.onSurfaceVariant)),
                       ],
                     ),
                   ),
                   const SizedBox(width: AppSpacing.s3),
-                  Container(
-                    constraints: const BoxConstraints(minHeight: 36),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(color: colors.primary, borderRadius: AppRadius.pillAll),
-                    child: Center(
-                      widthFactor: 1,
-                      heightFactor: 1,
-                      child: Text(
-                        'UPLOAD',
-                        style: text.titleSmall?.copyWith(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.4,
-                          color: colors.onPrimary,
+                  if (arrow)
+                    Icon(Symbols.arrow_forward_rounded, size: 30, color: colors.primary)
+                  else
+                    Container(
+                      constraints: const BoxConstraints(minHeight: 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      decoration: BoxDecoration(color: colors.primary, borderRadius: AppRadius.pillAll),
+                      child: Center(
+                        widthFactor: 1,
+                        heightFactor: 1,
+                        child: Text(
+                          'UPLOAD',
+                          style: text.titleSmall?.copyWith(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.4,
+                            color: colors.onPrimary,
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),

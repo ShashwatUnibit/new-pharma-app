@@ -48,12 +48,12 @@ PNG path: `docs/ai/mockups/<file>`. Tick a state only when it is in the app and 
 ## 3. Search
 
 **Page:** `lib/features/search/view/search_view.dart`
-- [ ] `03-Search-01-A6-8-Search-empty-query.png`
-- [ ] `03-Search-02-A6-8-Search-no-recent.png`
-- [ ] `03-Search-03-A6-8-Search-typing.png`
-- [ ] `03-Search-04-A6-8-Search-results.png`
-- [ ] `03-Search-05-A6-8-Search-no-results.png`
-- [ ] `03-Search-06-A6-8-Search-error.png`
+- [x] `03-Search-01-A6-8-Search-empty-query.png`
+- [x] `03-Search-02-A6-8-Search-no-recent.png`
+- [x] `03-Search-03-A6-8-Search-typing.png`
+- [x] `03-Search-04-A6-8-Search-results.png`
+- [x] `03-Search-05-A6-8-Search-no-results.png`
+- [x] `03-Search-06-A6-8-Search-error.png`
 
 ## 4. Browse
 
@@ -73,7 +73,7 @@ PNG path: `docs/ai/mockups/<file>`. Tick a state only when it is in the app and 
 **Page:** `lib/core/widgets/filter_product/filter_bottom_sheet.dart`
 - [ ] `04-Browse-08-A5-Filters-sheet.png`
 
-**New:** sort sheet opened from browse_view.dart
+**New:** sort sheet opened from browse_view.dart (already built for Search: `showSortSheet` in `lib/core/design_system/sort_sheet.dart`)
 - [ ] `04-Browse-09-A5-Sort-sheet.png`
 
 ## 5. Product

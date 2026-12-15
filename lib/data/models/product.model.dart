@@ -423,8 +423,8 @@ class Descriptions {
     packagingDetails = json['packagingDetails'];
     packSize = json['packSize'];
     unitsPerPack = json['unitsPerPack'];
-    batch = json['batch'];
-    hsn = json['hsn'];
+    batch = json['batch']?.toString();
+    hsn = json['hsn']?.toString();
     expiryDate = json['expiryDate'];
   }
 

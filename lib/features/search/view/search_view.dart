@@ -1,279 +1,291 @@
+import 'package:drHeals/core/design_system/arc_spinner.dart';
+import 'package:drHeals/core/design_system/floating_cart_bar.dart';
+import 'package:drHeals/core/design_system/product_row_card.dart';
+import 'package:drHeals/core/design_system/section_header.dart';
+import 'package:drHeals/core/design_system/section_or_divider.dart';
+import 'package:drHeals/core/design_system/sort_sheet.dart';
+import 'package:drHeals/core/design_system/state_message.dart';
+import 'package:drHeals/core/design_system/upload_rx_card.dart';
+import 'package:drHeals/core/helper/dialog_helper.dart';
+import 'package:drHeals/core/routes/app_router.dart';
+import 'package:drHeals/core/routes/app_router_name.dart';
+import 'package:drHeals/core/theme/app_tokens.dart';
+import 'package:drHeals/core/utils/theme.util.dart';
+import 'package:drHeals/services/app_service.dart';
+import 'package:flutter/material.dart' hide SearchController;
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
-import 'package:drHeals/core/utils/theme.util.dart';
-import 'package:flutter/material.dart' hide SearchController;
 import 'package:lazy_load_scrollview/lazy_load_scrollview.dart';
+import 'package:material_symbols_icons/symbols.dart';
+
 import '../controller/search_controller.dart';
+import '../widgets/search_header.dart';
 import '../widgets/search_widgets.dart';
 
-class SearchView extends StatelessWidget {
+class SearchView extends StatefulWidget {
   const SearchView({super.key});
 
   @override
+  State<SearchView> createState() => _SearchViewState();
+}
+
+class _SearchViewState extends State<SearchView> {
+  final SearchController controller = Get.put(SearchController());
+
+  @override
+  void dispose() {
+    Get.delete<SearchController>();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final controller = Get.put(SearchController());
-
-    return PopScope(
-      canPop: true,
-      onPopInvokedWithResult: (didPop, result) {
-        Get.delete<SearchController>();
-      },
-      child: SafeArea(
-        top: false,
-        child: Scaffold(
-          backgroundColor: const Color(0xFFF8FAFC), // Slight padding color
-          appBar: AppBar(
-            backgroundColor: Colors.white,
-            surfaceTintColor: Colors.white,
-            elevation: 0,
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back, color: colors.onSurface),
-              onPressed: () {
-                Get.delete<SearchController>();
-                context.pop();
-              },
-            ),
-            titleSpacing: 0,
-            title: Padding(
-              padding: const EdgeInsets.only(right: 20),
-              child: Container(
-                height: 48,
-                decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(12)),
-                child: TextField(
-                  controller: controller.state.searchController,
-                  onChanged: (value) => controller.onSearchChanged(value),
-                  textInputAction: TextInputAction.search,
-                  autofocus: true,
-                  onSubmitted: (value) => controller.performSearch(value),
-                  decoration: InputDecoration(
-                    hintText: 'Search medicines, brands...',
-                    hintStyle: TextStyle(color: colors.onInverseSurface, fontSize: 14),
-                    prefixIcon: Icon(Icons.search, color: colors.onInverseSurface.withValues(alpha: 0.7)),
-                    suffixIcon: IconButton(
-                      icon: Icon(Icons.close, size: 20, color: colors.onInverseSurface),
-                      onPressed: () {
-                        controller.state.searchController.clear();
-                        controller.onSearchChanged("");
-                        controller.getRecentSearchText();
-                      },
-                    ),
-                    border: InputBorder.none,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                  ),
-                ),
+    return Scaffold(
+      body: SafeArea(
+        bottom: false,
+        child: Obx(() {
+          final state = controller.state;
+          final isEmptyQuery = state.searchController.text.trim().isEmpty;
+          return Column(
+            children: [
+              SearchHeader(
+                controller: state.searchController,
+                onChanged: controller.onSearchChanged,
+                onSubmitted: controller.performSearch,
+                onClear: controller.clearSearch,
+                onBack: () => context.pop(),
+                showEta: isEmptyQuery,
+                searching: !isEmptyQuery && state.isLoading,
               ),
-            ),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Divider(color: colors.outlineVariant.withValues(alpha: 0.2), height: 1),
-            ),
-          ),
-          body: Obx(() {
-            final state = controller.state;
-
-            if (state.searchController.text.trim().isEmpty) {
-              return Container(color: Colors.white, child: _buildRecentSearches(context, controller));
-            }
-
-            if (state.isLoading && state.searchResults.isEmpty) {
-              return Center(child: CircularProgressIndicator(color: context.colors.primary));
-            }
-
-            if (state.searchError.isNotEmpty) {
-              return Center(
-                child: Text(state.searchError, style: TextStyle(color: colors.onSurfaceVariant)),
-              );
-            }
-
-            if (state.searchResults.isEmpty && !state.isLoading) {
-              return Container(
-                color: Colors.white,
-                child: NoResultsView(onWhatsAppTap: () => controller.launchWhatsApp()),
-              );
-            }
-
-            return _buildResultsView(context, controller);
-          }),
-        ),
+              Expanded(child: _buildBody(context, state, isEmptyQuery)),
+            ],
+          );
+        }),
       ),
     );
   }
 
-  Widget _buildRecentSearches(BuildContext context, SearchController controller) {
-    final colors = context.colors;
-    final state = controller.state;
-
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.history, size: 20, color: colors.outline),
-                  const SizedBox(width: 8),
-                  Text(
-                    "Recent Searches",
-                    style: context.textStyles.titleMedium?.copyWith(fontWeight: FontWeight.w500, fontSize: 16, color: colors.onSurface),
-                  ),
-                ],
-              ),
-              TextButton(
-                onPressed: () => controller.clearAllRecent(),
-                child: Text(
-                  "Clear All",
-                  style: TextStyle(color: context.colors.primary, fontWeight: FontWeight.w500),
-                ),
-              ),
-            ],
+  Widget _buildBody(BuildContext context, SearchState state, bool isEmptyQuery) {
+    if (isEmptyQuery) return _buildEmptyQuery(context, state);
+    if (state.searchError.isNotEmpty) {
+      return _buildMessage(
+        context,
+        StateMessage(
+          icon: Symbols.wifi_off_rounded,
+          title: 'Something went wrong',
+          message: 'We couldn’t search right now. Please try again.',
+          isError: true,
+          action: FilledButton.icon(
+            onPressed: () => controller.performSearch(state.searchController.text),
+            icon: const Icon(Symbols.refresh_rounded, size: AppSizes.iconM),
+            label: const Text('Retry'),
           ),
-          const SizedBox(height: 10),
-          if (state.recentSearches.isEmpty)
-            Padding(
-              padding: const EdgeInsets.only(top: 20),
-              child: Center(
-                child: Text("No recent searches", style: TextStyle(color: colors.outline)),
+        ),
+      );
+    }
+    if (state.searchResults.isNotEmpty) return _buildResults(context, state);
+    if (state.isLoading) return const SearchSkeleton();
+
+    final message = _buildMessage(
+      context,
+      StateMessage(
+        icon: Symbols.search_off_rounded,
+        title: 'No Results Found',
+        message: 'You can ask for a specific product to us.',
+        action: FilledButton.icon(
+          onPressed: controller.launchWhatsApp,
+          icon: const Icon(Symbols.chat_rounded, size: AppSizes.iconM),
+          label: const Text('WhatsApp Us'),
+        ),
+        tip: 'Tip: check the spelling or search by salt name.',
+      ),
+    );
+    if (state.selectedCategory == 'All') return message;
+    // The category filter may be the reason, so it stays within reach.
+    return Column(
+      children: [
+        _buildCategoryChips(state),
+        Expanded(child: message),
+      ],
+    );
+  }
+
+  Widget _buildMessage(BuildContext context, Widget message) {
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.screenPadding,
+        44,
+        AppSpacing.screenPadding,
+        AppSpacing.s6 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Center(child: message),
+    );
+  }
+
+  Widget _buildEmptyQuery(BuildContext context, SearchState state) {
+    final heading = context.textStyles.titleMedium;
+    final categories = controller.categories.where((category) => category.id != null).toList();
+    return ListView(
+      padding: EdgeInsets.only(bottom: AppSpacing.s6 + MediaQuery.paddingOf(context).bottom),
+      children: [
+        const SectionOrDivider(),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenPadding),
+          child: UploadRxCard.arrow(onTap: _openUploadPrescription),
+        ),
+        if (state.recentSearches.isEmpty) ...[
+          if (state.recentLoaded)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(AppSpacing.screenPadding, AppSpacing.s8, AppSpacing.screenPadding, 0),
+              child: StateMessage(
+                icon: Symbols.history_rounded,
+                title: 'No recent searches',
+                message: 'Your searches will show up here.',
               ),
-            )
-          else
-            Expanded(
-              child: ListView.builder(
-                itemCount: state.recentSearches.length,
-                itemBuilder: (context, index) {
-                  final query = state.recentSearches[index];
-                  return RecentSearchTile(query: query, onTap: () => controller.onRecentTap(query), onDelete: () => controller.removeRecent(query));
-                },
-              ),
+            ),
+        ] else ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, 18, AppSpacing.screenPadding, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(header: true, child: Text('Recent Searches', style: heading)),
+                ),
+                TextButton(
+                  onPressed: controller.clearAllRecent,
+                  style: const ButtonStyle(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+                  child: const Text('Clear All'),
+                ),
+              ],
+            ),
+          ),
+          for (final query in state.recentSearches)
+            RecentSearchTile(
+              query: query,
+              onTap: () => controller.onRecentTap(query),
+              onDelete: () => controller.removeRecent(query),
+            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, 14, AppSpacing.screenPadding, 10),
+            child: Semantics(header: true, child: Text('Popular searches', style: heading)),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenPadding),
+            child: Wrap(
+              spacing: AppSpacing.s2,
+              runSpacing: AppSpacing.s2,
+              children: [
+                for (final term in SearchController.popularSearches)
+                  SearchChip(
+                    label: term,
+                    icon: Symbols.trending_up_rounded,
+                    onTap: () => controller.onRecentTap(term),
+                  ),
+              ],
+            ),
+          ),
+          if (categories.isNotEmpty) ...[
+            const SizedBox(height: 20),
+            const SectionHeader('Popular Health Categories'),
+            PopularCategories(categories: categories, onTap: controller.onCategoryTap),
+          ],
+        ],
+      ],
+    );
+  }
+
+  void _openUploadPrescription() {
+    if (Get.find<AppController>().isGuest) {
+      DialogHelper.showGuestLoginDialog(context);
+    } else {
+      appRouter.pushNamed(AppRoutes.uploadPrescription);
+    }
+  }
+
+  Widget _buildCategoryChips(SearchState state) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, AppSpacing.s3, AppSpacing.screenPadding, 0),
+      child: Row(
+        spacing: AppSpacing.s2,
+        children: [
+          for (final category in controller.categories)
+            SearchChip(
+              label: category.name ?? '',
+              selected: category.name == state.selectedCategory,
+              onTap: () => controller.onCategorySelected(category.name ?? ''),
             ),
         ],
       ),
     );
   }
 
-  Widget _buildResultsView(BuildContext context, SearchController controller) {
-    final colors = context.colors;
-    final state = controller.state;
-
-    return Column(
+  Widget _buildResults(BuildContext context, SearchState state) {
+    final products = state.searchResults;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return Stack(
       children: [
-        // Header with Chips and Controls
-        Container(
-          height: 107,
-          color: Colors.white,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 35,
-                child: ListView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: controller.categories.length,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildCategoryChips(state),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, AppSpacing.s3, AppSpacing.screenPadding, 0),
+              child: Row(
+                spacing: AppSpacing.s2,
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${state.totalResults} ${state.totalResults == 1 ? 'result' : 'results'} found',
+                      style: context.textStyles.bodyMedium?.copyWith(color: context.appColors.onSurfaceVariant),
+                    ),
+                  ),
+                  SearchChip(
+                    label: state.selectedSort,
+                    icon: Symbols.swap_vert_rounded,
+                    trailingIcon: Symbols.keyboard_arrow_down_rounded,
+                    onTap: _openSort,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: LazyLoadScrollView(
+                onEndOfPage: controller.loadMore,
+                isLoading: state.isPaginating,
+                child: ListView.separated(
+                  // The end padding keeps the last card clear of the cart bar.
+                  padding: EdgeInsets.fromLTRB(
+                    AppSpacing.screenPadding,
+                    10,
+                    AppSpacing.screenPadding,
+                    AppSizes.cartBarHeight + AppSpacing.s8 + bottomInset,
+                  ),
+                  itemCount: products.length + (state.isPaginating ? 1 : 0),
+                  separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s3),
                   itemBuilder: (context, index) {
-                    final cat = controller.categories[index];
-                    return SearchCategoryChip(label: cat.name ?? "", isSelected: state.selectedCategory == cat.name, onSelected: () => controller.onCategorySelected(cat.name ?? ""));
+                    if (index == products.length) {
+                      return Padding(
+                        padding: const EdgeInsets.all(AppSpacing.s3),
+                        child: Center(child: ArcSpinner(color: context.appColors.primary)),
+                      );
+                    }
+                    return ProductRowCard(product: products[index], showWishlist: true);
                   },
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      "${state.searchResults.length} results found",
-                      style: context.textStyles.bodyLarge?.copyWith(fontWeight: FontWeight.w500, fontSize: 14, color: colors.onSurface),
-                    ),
-                    Container(
-                      height: 40,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: colors.outlineVariant),
-                      ),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: state.selectedSort,
-                          items: controller.sortOptions
-                              .map(
-                                (e) => DropdownMenuItem(
-                                  value: e,
-                                  child: Text(e, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (v) => controller.onSortChanged(v),
-                          icon: const Icon(Icons.keyboard_arrow_down, size: 18),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-
-        // Results Grid
-        Expanded(
-          child: LazyLoadScrollView(
-            onEndOfPage: () => controller.loadMore(),
-            isLoading: state.isPaginating,
-            child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemBuilder: (context, index) {
-                final hasSubstitute = state.searchResults[index].substituteProduct != null;
-                return SizedBox(
-                  height: 355,
-                  child: hasSubstitute
-                      ? Row(
-                          children: [
-                            Expanded(
-                              child: SearchProductCard(product: state.searchResults[index], label: "You Searched", isRecommended: false, index: index),
-                            ),
-                            const SizedBox(width: 15),
-                            Expanded(
-                              child: SearchProductCard(product: state.searchResults[index].substituteProduct!.toProductData(), label: "We Recommend", isRecommended: true, index: index),
-                            ),
-                          ],
-                        )
-                      : Row(
-                          children: [
-                            Expanded(
-                              child: SearchProductCard(product: state.searchResults[index], label: "You Searched", isRecommended: false, index: index),
-                            ),
-                            const SizedBox(width: 15),
-                            SizedBox(
-                              width: ((MediaQuery.of(context).size.width / 2) - 25),
-                              child: Text(
-                                "No Substitute available",
-                                textAlign: TextAlign.center,
-                                style: TextStyle(fontSize: 15, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
-                              ),
-                            ),
-                          ],
-                        ),
-                );
-              },
-              separatorBuilder: (context, index) {
-                return const SizedBox(height: 15);
-              },
-              itemCount: state.searchResults.length,
             ),
-          ),
+          ],
         ),
-
-        if (state.isPaginating)
-          Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator(color: context.colors.primary)),
-          ),
+        Positioned(left: 0, right: 0, bottom: AppSpacing.s4 + bottomInset, child: const FloatingCartBar()),
       ],
     );
+  }
+
+  Future<void> _openSort() async {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final selected = controller.state.selectedSort;
+    final sort = await showSortSheet(context, options: controller.sortOptions, selected: selected);
+    if (mounted && sort != selected) controller.onSortChanged(sort);
   }
 }

@@ -1,18 +1,23 @@
 import 'dart:async';
 import 'package:get/get.dart';
-import 'package:logger/logger.dart';
 import 'package:drHeals/core/api/call.api.dart';
 import 'package:drHeals/core/api/url.api.dart';
+import 'package:drHeals/core/helper/snackbar_helper.dart';
+import 'package:drHeals/core/network/api_client.dart';
 import 'package:drHeals/core/routes/app_router.dart';
 import 'package:drHeals/core/routes/app_router_name.dart';
 import 'package:drHeals/core/utils/logger.util.dart';
 import 'package:drHeals/data/models/product.model.dart';
 import 'package:flutter/material.dart';
 import 'package:drHeals/data/models/response.model.dart';
+import 'package:drHeals/services/app_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../data/models/category.model.dart';
 import '../../../data/models/searchHint.model.dart';
+
+/// The server's own order: no sort is sent for it.
+const String defaultSort = "Popularity";
 
 class SearchState {
   TextEditingController searchController;
@@ -24,6 +29,12 @@ class SearchState {
   bool hasMore;
   int page;
   String lastQuery;
+
+  /// Number of matches on the server, not only the loaded pages.
+  int totalResults;
+
+  /// False until the first answer, so the page doesn't flash "No recent searches".
+  bool recentLoaded;
 
   // New UI states
   String selectedCategory;
@@ -39,8 +50,10 @@ class SearchState {
     this.hasMore = true,
     this.page = 1,
     this.lastQuery = '',
+    this.totalResults = 0,
+    this.recentLoaded = false,
     this.selectedCategory = "All",
-    this.selectedSort = "Relevance",
+    this.selectedSort = defaultSort,
   });
 
   SearchState copyWith({
@@ -52,6 +65,8 @@ class SearchState {
     bool? hasMore,
     int? page,
     String? lastQuery,
+    int? totalResults,
+    bool? recentLoaded,
     String? selectedCategory,
     String? selectedSort,
   }) {
@@ -65,6 +80,8 @@ class SearchState {
       hasMore: hasMore ?? this.hasMore,
       page: page ?? this.page,
       lastQuery: lastQuery ?? this.lastQuery,
+      totalResults: totalResults ?? this.totalResults,
+      recentLoaded: recentLoaded ?? this.recentLoaded,
       selectedCategory: selectedCategory ?? this.selectedCategory,
       selectedSort: selectedSort ?? this.selectedSort,
     );
@@ -78,8 +95,14 @@ class SearchController extends GetxController {
 
   Timer? _debounce;
 
+  /// Changes with every edit and request, so a late answer for an older query is dropped.
+  int _requestId = 0;
+
+  /// There is no API for these yet.
+  static const List<String> popularSearches = ["Paracetamol", "ORS", "Glucometer", "Sunscreen", "Cough syrup"];
+
   final RxList<Categories> categories = <Categories>[Categories(name: 'All')].obs;
-  final List<String> sortOptions = ["Relevance", "Price: Low to High", "Price: High to Low", "Newest First"];
+  final List<String> sortOptions = [defaultSort, "Price: Low to High", "Price: High to Low", "Newest Arrivals"];
 
   @override
   void onInit() {
@@ -89,38 +112,30 @@ class SearchController extends GetxController {
   }
 
   @override
-  void dispose() {
+  void onClose() {
     _debounce?.cancel();
-    resetState();
-    state.searchController.dispose();
-    super.dispose();
-  }
-
-  void resetState() {
-    state.searchController.clear();
-    state = state.copyWith(
-      searchResults: [],
-      recentSearches: [],
-      lastQuery: "",
-      searchError: "",
-      isLoading: false,
-      isPaginating: false,
-      page: 1,
-      selectedCategory: "All",
-      selectedSort: "Relevance",
-      hasMore: true,
-    );
+    _requestId++;
+    super.onClose();
   }
 
   void onSearchChanged(String query) {
+    _debounce?.cancel();
+    _requestId++;
     if (query.trim().isEmpty) {
-      state = state.copyWith(searchResults: [], isLoading: false, lastQuery: "");
+      state = state.copyWith(searchResults: [], searchError: "", isLoading: false, isPaginating: false, lastQuery: "");
+      getRecentSearchText();
       return;
     }
-    _debounce?.cancel();
+    // Shows "Searching…" from the first letter, not only after the wait.
+    state = state.copyWith(searchResults: [], searchError: "", isLoading: true, isPaginating: false);
     _debounce = Timer(const Duration(milliseconds: 1200), () {
       performSearch(query);
     });
+  }
+
+  void clearSearch() {
+    state.searchController.clear();
+    onSearchChanged("");
   }
 
   void getCategoryFilters() async {
@@ -138,12 +153,16 @@ class SearchController extends GetxController {
     LoggerUtil.instance.logError(resp);
     SearchHintModel searchHintModel = SearchHintModel.fromJson(resp);
     if (searchHintModel.status == "success") {
-      state = state.copyWith(recentSearches: List<String>.from(searchHintModel.data ?? []));
+      state = state.copyWith(recentSearches: List<String>.from(searchHintModel.data ?? []), recentLoaded: true);
+    } else {
+      state = state.copyWith(recentLoaded: true);
     }
   }
 
   Future<void> performSearch(String text) async {
     String query = text.trim();
+    _debounce?.cancel();
+    final requestId = ++_requestId;
 
     if (query.isEmpty) {
       state = state.copyWith(searchResults: [], searchError: "", isLoading: false, isPaginating: false, hasMore: true, page: 1, lastQuery: "");
@@ -159,32 +178,47 @@ class SearchController extends GetxController {
           url += "&categoryId=${categoryObj.id}";
         }
       }
-      if (state.selectedSort != "Relevance") {
+      if (state.selectedSort != defaultSort) {
         final sortVal = _getSortValue(state.selectedSort);
         if (sortVal != null) {
           url += "&sortBy=$sortVal";
         }
       }
 
-      var resp = await ApiCall.get(url);
-      Logger().e(url);
-      Logger().e(resp);
+      final resp = await _fetchFirstPage(url);
+      if (requestId != _requestId) return;
 
       ProductModel productModel = ProductModel.fromJson(resp);
 
-      if (productModel.status == "success") {
+      if (resp['responseCode'] == 404) {
+        state = state.copyWith(searchResults: [], totalResults: 0, isLoading: false, hasMore: false);
+      } else if (productModel.status == "success") {
         final products = productModel.data?.products ?? [];
         final pagination = productModel.data?.pagination;
 
-        state = state.copyWith(searchResults: products, isLoading: false, hasMore: (pagination?.page ?? 1) < (pagination?.pages ?? 1));
+        state = state.copyWith(
+          searchResults: products,
+          totalResults: pagination?.total?.toInt() ?? products.length,
+          isLoading: false,
+          hasMore: (pagination?.page ?? 1) < (pagination?.pages ?? 1),
+        );
       } else {
         state = state.copyWith(searchResults: [], searchError: productModel.message ?? "Search failed", isLoading: false);
       }
       FocusManager.instance.primaryFocus?.unfocus();
     } catch (e) {
       LoggerUtil.instance.e("Search Error: $e");
+      if (requestId != _requestId) return;
       state = state.copyWith(searchResults: [], searchError: "Something went wrong", isLoading: false, hasMore: false);
     }
+  }
+
+  /// The server answers 404 when nothing matches. [ApiCall.get] hides the status, so this sends the
+  /// same request through [ApiClient] on the same connection.
+  Future<dynamic> _fetchFirstPage(String url) async {
+    final resp = await ApiClient(dio: dio).sendRaw(ApiMethod.get, url);
+    if (resp['responseCode'] == 501) ApiCall.forceLogout();
+    return resp;
   }
 
   void removeRecent(String query) async {
@@ -204,7 +238,10 @@ class SearchController extends GetxController {
   }
 
   void onRecentTap(String query) {
-    state.searchController.text = query;
+    state.searchController.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
     performSearch(query);
   }
 
@@ -230,7 +267,7 @@ class SearchController extends GetxController {
         return "price_low_to_high";
       case "Price: High to Low":
         return "price_high_to_low";
-      case "Newest First":
+      case "Newest Arrivals":
         return "newest_arrivals";
       default:
         return null;
@@ -241,6 +278,7 @@ class SearchController extends GetxController {
     if (state.isLoading || state.isPaginating || !state.hasMore || state.lastQuery.isEmpty) return;
 
     final nextPage = state.page + 1;
+    final requestId = _requestId;
     state = state.copyWith(isPaginating: true, page: nextPage);
 
     try {
@@ -251,16 +289,14 @@ class SearchController extends GetxController {
           url += "&categoryId=${categoryObj.id}";
         }
       }
-      if (state.selectedSort != "Relevance") {
+      if (state.selectedSort != defaultSort) {
         final sortVal = _getSortValue(state.selectedSort);
         if (sortVal != null) {
           url += "&sortBy=$sortVal";
         }
       }
       var resp = await ApiCall.get(url);
-
-      Logger().i(url);
-      Logger().i(resp);
+      if (requestId != _requestId) return;
       ProductModel productModel = ProductModel.fromJson(resp);
 
       if (productModel.status == "success") {
@@ -272,18 +308,30 @@ class SearchController extends GetxController {
       }
     } catch (e) {
       LoggerUtil.instance.e("Load More Error: $e");
+      if (requestId != _requestId) return;
       state = state.copyWith(isPaginating: false, hasMore: false);
     }
   }
 
-  void launchWhatsApp() async {
-    final Uri url = Uri.parse("https://wa.me/911234567890?text=I'm looking for a product: ${state.searchController.text}");
-    if (!await launchUrl(url)) {
-      LoggerUtil.instance.e('Could not launch WhatsApp');
+  Future<void> launchWhatsApp() async {
+    final number = Get.find<AppController>().appConfig.support?.whatsapp ?? "";
+    if (number.isEmpty) {
+      SnackBarHelper.error("WhatsApp support is not available at the moment.");
+      return;
     }
+    final text = Uri.encodeComponent("I'm looking for a product: ${state.searchController.text}");
+    try {
+      if (await launchUrl(Uri.parse("https://wa.me/91$number?text=$text"), mode: LaunchMode.externalApplication)) return;
+    } catch (e) {
+      LoggerUtil.instance.e("Could not launch WhatsApp: $e");
+    }
+    SnackBarHelper.error("Could not open WhatsApp. Please try again.");
   }
 
-  void onResultItemTap(ProductData product) {
-    appRouter.pushNamed(AppRoutes.productDetails, extra: {'productId': product.id});
+  void onCategoryTap(Categories category) {
+    appRouter.pushNamed(
+      AppRoutes.browseProduct,
+      extra: {"query": "&categoryId=${category.id}", "title": category.name},
+    );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:drHeals/core/design_system/arc_spinner.dart';
+import 'package:drHeals/core/design_system/wishlist_heart.dart';
 import 'package:drHeals/core/helper/cacheNetworkImage.helper.dart';
 import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/theme/app_typography.dart';
@@ -13,10 +14,13 @@ import 'package:material_symbols_icons/symbols.dart';
 
 /// Horizontal product card: image left, details right, add button that becomes a stepper.
 class ProductRowCard extends StatelessWidget {
-  const ProductRowCard({super.key, required this.product, this.width});
+  const ProductRowCard({super.key, required this.product, this.width, this.showWishlist = false});
 
   final ProductData product;
   final double? width;
+
+  /// Shows the wishlist heart in the top right corner.
+  final bool showWishlist;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +31,7 @@ class ProductRowCard extends StatelessWidget {
       product.brandName,
     ].whereType<String>().where((text) => text.trim().isNotEmpty).join(' • ');
 
-    return GestureDetector(
+    final card = GestureDetector(
       onTap: () => Get.find<ProductCardController>().onCardClick(product.id ?? ''),
       child: Container(
         width: width,
@@ -43,11 +47,14 @@ class ProductRowCard extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(bottom: 13),
-              child: CacheNetworkImageHelper.getImage(
-                product.imagesAndMedia?.thumbnailImage ?? '',
-                72,
-                72,
-                boxFit: BoxFit.contain,
+              child: Opacity(
+                opacity: product.inventory?.inStock == true ? 1 : 0.45,
+                child: CacheNetworkImageHelper.getImage(
+                  product.imagesAndMedia?.thumbnailImage ?? '',
+                  72,
+                  72,
+                  boxFit: BoxFit.contain,
+                ),
               ),
             ),
             const SizedBox(width: 14),
@@ -56,11 +63,14 @@ class ProductRowCard extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    details?.title ?? '',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.textStyles.titleSmall?.copyWith(height: 19 / 14),
+                  Padding(
+                    padding: EdgeInsets.only(right: showWishlist ? 28 : 0),
+                    child: Text(
+                      details?.title ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textStyles.titleSmall?.copyWith(height: 19 / 14),
+                    ),
                   ),
                   if (meta.isNotEmpty)
                     Padding(
@@ -77,24 +87,45 @@ class ProductRowCard extends StatelessWidget {
                       ),
                     ),
                   if (details?.isPrescriptionRequired ?? false) const _RxTag(),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: _Price(product.pricingAndOffers),
+                  if (product.inventory?.inStock == true)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.only(bottom: 6),
+                            child: _Price(product.pricingAndOffers),
+                          ),
                         ),
+                        const SizedBox(width: AppSpacing.s2),
+                        _CartControl(product),
+                      ],
+                    )
+                  else
+                    Container(
+                      width: double.infinity,
+                      padding: _CartControl._hitPadding,
+                      // The label moves below the price when both don't fit.
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: AppSpacing.s2,
+                        runSpacing: AppSpacing.s1,
+                        children: [_Price(product.pricingAndOffers), const _OutOfStockTag()],
                       ),
-                      const SizedBox(width: AppSpacing.s2),
-                      _CartControl(product),
-                    ],
-                  ),
+                    ),
                 ],
               ),
             ),
           ],
         ),
       ),
+    );
+    if (!showWishlist) return card;
+    return Stack(
+      children: [
+        card,
+        Positioned(top: 0, right: 0, child: WishlistHeart(product: product)),
+      ],
     );
   }
 }
@@ -163,6 +194,23 @@ class _Price extends StatelessWidget {
   }
 }
 
+class _OutOfStockTag extends StatelessWidget {
+  const _OutOfStockTag();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 2.5),
+      decoration: BoxDecoration(color: colors.surfaceContainerHigh, borderRadius: AppRadius.pillAll),
+      child: Text(
+        'Out of Stock',
+        style: context.textStyles.labelMedium?.copyWith(fontWeight: FontWeight.w600, color: colors.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
 class _CartControl extends StatelessWidget {
   const _CartControl(this.product);
 
@@ -175,17 +223,6 @@ class _CartControl extends StatelessWidget {
     final colors = context.appColors;
     final controller = Get.find<ProductCardController>();
     final productId = product.id ?? '';
-
-    if (product.inventory?.inStock != true) {
-      return Padding(
-        padding: _hitPadding,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s2, vertical: 7),
-          decoration: BoxDecoration(color: colors.surfaceContainerHigh, borderRadius: AppRadius.xsAll),
-          child: Text('Out of stock', style: context.textStyles.labelSmall?.copyWith(color: colors.onSurfaceVariant)),
-        ),
-      );
-    }
 
     return Obx(() {
       final busy = controller.busyProducts.contains(productId);

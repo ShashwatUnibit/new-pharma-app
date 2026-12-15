@@ -1,5 +1,7 @@
 import 'package:drHeals/core/design_system/arc_spinner.dart';
 import 'package:drHeals/core/design_system/error_state_card.dart';
+import 'package:drHeals/core/design_system/section_or_divider.dart';
+import 'package:drHeals/core/design_system/upload_rx_card.dart';
 import 'package:drHeals/core/design_system/floating_cart_bar.dart';
 import 'package:drHeals/core/design_system/offline_banner.dart';
 import 'package:drHeals/core/helper/dialog_helper.dart';
@@ -13,7 +15,6 @@ import 'package:drHeals/features/home/controller/home_controller.dart';
 import 'package:drHeals/features/home/widgets/home_header.dart';
 import 'package:drHeals/features/home/widgets/home_skeleton.dart';
 import 'package:drHeals/features/home/widgets/quick_tile.dart';
-import 'package:drHeals/features/home/widgets/upload_rx_card.dart';
 import 'package:drHeals/services/app_service.dart';
 import 'package:drHeals/services/data_service.dart';
 import 'package:flutter/material.dart';
@@ -90,7 +91,7 @@ class _HomeViewState extends State<HomeView> {
                           Column(
                             children: [
                               const HomeHeader(),
-                              const _OrDivider(),
+                              const SectionOrDivider(),
                               _buildShortcuts(context),
                               _buildServerBlocks(),
                               const _HelpPrompt(),
@@ -223,27 +224,6 @@ class _HomeViewState extends State<HomeView> {
     } else {
       SnackBarHelper.error("Could not launch dialer");
     }
-  }
-}
-
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final line = Expanded(child: Container(height: 1, color: colors.outline.withValues(alpha: 0.6)));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.screenPadding, 14, AppSpacing.screenPadding, 13),
-      child: Row(
-        spacing: 6,
-        children: [
-          line,
-          Text('OR', style: context.textStyles.bodySmall?.copyWith(color: colors.onSurfaceVariant)),
-          line,
-        ],
-      ),
-    );
   }
 }
 

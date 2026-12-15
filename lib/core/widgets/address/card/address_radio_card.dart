@@ -1,3 +1,4 @@
+import 'package:drHeals/core/design_system/radio_mark.dart';
 import 'package:drHeals/core/theme/app_tokens.dart';
 import 'package:drHeals/core/utils/theme.util.dart';
 import 'package:drHeals/data/models/address.model.dart';
@@ -61,7 +62,7 @@ class AddressRadioCard extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
-                  child: _RadioMark(selected: selected),
+                  child: RadioMark(selected: selected),
                 ),
                 Expanded(
                   child: Column(
@@ -107,33 +108,6 @@ class AddressRadioCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _RadioMark extends StatelessWidget {
-  const _RadioMark({required this.selected});
-
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Container(
-      width: 22,
-      height: 22,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: selected ? colors.primary : colors.outline, width: 2),
-      ),
-      child: selected
-          ? Container(
-              width: 12,
-              height: 12,
-              decoration: BoxDecoration(color: colors.primary, shape: BoxShape.circle),
-            )
-          : null,
     );
   }
 }
