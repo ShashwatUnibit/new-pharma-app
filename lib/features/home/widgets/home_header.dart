@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:drHeals/core/const/data.const.dart';
+import 'package:drHeals/core/design_system/circle_icon_button.dart';
 import 'package:drHeals/core/helper/dialog_helper.dart';
 import 'package:drHeals/core/helper/sharedPreferences.helper.dart';
 import 'package:drHeals/core/routes/app_router.dart';
@@ -31,7 +32,7 @@ class HomeHeader extends StatelessWidget {
                 children: [
                   Expanded(child: _Greeting()),
                   SizedBox(width: AppSpacing.s2),
-                  _CartButton(),
+                  CartCircleButton(),
                   SizedBox(width: 10),
                   _ProfileButton(),
                 ],
@@ -181,45 +182,12 @@ class _WalletChip extends StatelessWidget {
   }
 }
 
-class _CartButton extends StatelessWidget {
-  const _CartButton();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Obx(() {
-      final count = Get.find<AppController>().state.cartCount;
-      return _CircleButton(
-        icon: Symbols.shopping_cart_rounded,
-        label: count == 0 ? 'Cart' : 'Cart, $count ${count == 1 ? 'item' : 'items'}',
-        onTap: () => appRouter.pushNamed(AppRoutes.cart),
-        badge: count == 0
-            ? null
-            : Container(
-                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                decoration: BoxDecoration(
-                  color: colors.error,
-                  borderRadius: AppRadius.pillAll,
-                  border: Border.all(color: colors.surface, width: 2),
-                ),
-                child: Text(
-                  count > 99 ? '99+' : '$count',
-                  textAlign: TextAlign.center,
-                  style: context.textStyles.labelSmall?.copyWith(letterSpacing: 0, color: colors.onError),
-                ),
-              ),
-      );
-    });
-  }
-}
-
 class _ProfileButton extends StatelessWidget {
   const _ProfileButton();
 
   @override
   Widget build(BuildContext context) {
-    return _CircleButton(
+    return CircleIconButton(
       icon: Symbols.person_rounded,
       filled: true,
       label: 'Profile',
@@ -230,45 +198,6 @@ class _ProfileButton extends StatelessWidget {
         }
         appRouter.pushNamed(AppRoutes.profileMenu);
       },
-    );
-  }
-}
-
-class _CircleButton extends StatelessWidget {
-  const _CircleButton({required this.icon, required this.label, required this.onTap, this.filled = false, this.badge});
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool filled;
-  final Widget? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.appColors;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: colors.surface,
-                shape: BoxShape.circle,
-                border: Border.all(color: colors.primary, width: 2),
-              ),
-              child: Icon(icon, size: AppSizes.iconL, fill: filled ? 1 : 0, color: colors.primary),
-            ),
-            if (badge != null) Positioned(top: -2, right: -2, child: badge!),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -141,6 +141,6 @@ Slice definition of done:
 |---|---|---|
 | Phase 1 Foundation | Done | tasks/2026-12-14-redesign-phase1-foundation.md |
 | Phase 2 Scaffolding | Done | tasks/2026-12-14-phase2-scaffolding.md |
-| **UI phase** | In progress: Auth, Home and Search done, **next: All Categories** | `SCREENS.md` (per-state ticks), task docs: tasks/2026-12-15-slice1a-splash-onboarding.md, tasks/2026-12-15-login.md, tasks/2026-12-15-otp.md, tasks/2026-12-15-add-details.md, tasks/2026-12-15-home.md, tasks/2026-12-15-select-address.md, tasks/2026-12-15-search.md |
+| **UI phase** | In progress: Auth, Home, Search and All Categories done, **next: Sub-categories** | `SCREENS.md` (per-state ticks), task docs: tasks/2026-12-15-slice1a-splash-onboarding.md, tasks/2026-12-15-login.md, tasks/2026-12-15-otp.md, tasks/2026-12-15-add-details.md, tasks/2026-12-15-home.md, tasks/2026-12-15-select-address.md, tasks/2026-12-15-search.md, tasks/2026-12-15-all-categories.md |
 | Phases 4 and 5 (router, Bloc) | Later, only when the user asks. Splash, config and onboarding are already off GetX | |
 | Phase 6 Cleanup | Later | |

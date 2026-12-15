@@ -58,7 +58,7 @@ PNG path: `docs/ai/mockups/<file>`. Tick a state only when it is in the app and 
 ## 4. Browse
 
 **Page:** `lib/features/categories/view/category.view.dart`
-- [ ] `04-Browse-01-A6-9-All-Categories.png`
+- [x] `04-Browse-01-A6-9-All-Categories.png`
 
 **Page:** `lib/features/store_section/sub_category/view/sub_category_view.dart`
 - [ ] `04-Browse-02-A6-10-Sub-categories.png`
